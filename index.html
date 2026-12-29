@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工控工具集：信号变量表 / 标定板 / 进制转换</title>
+<style>
+:root{--app-bg:#eef2f7;--app-border:#cbd5e1;--app-blue:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--app-bg);font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif}
+.main-nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:8px;padding:10px 18px;background:#0f172a;box-shadow:0 4px 16px rgba(15,23,42,.18);overflow-x:auto}
+.nav-btn{border:0;border-radius:9px;padding:10px 18px;background:#1e293b;color:#cbd5e1;font-weight:800;cursor:pointer;white-space:nowrap}
+.nav-btn.active{background:#2563eb;color:#fff}
+.nav-spacer{flex:1 1 auto;min-width:12px}
+.global-data-actions{display:flex;gap:8px;flex:0 0 auto}
+.global-data-actions button{border:1px solid #334155;border-radius:9px;padding:10px 14px;background:#1e293b;color:#e2e8f0;font-weight:800;cursor:pointer;white-space:nowrap}
+.global-data-actions button:hover{background:#334155;border-color:#60a5fa}
+@media(max-width:900px){.main-nav{flex-wrap:wrap}.nav-spacer{display:none}.global-data-actions{width:100%;justify-content:flex-end}}
+.page{display:none}.page.active{display:block}
+#page-signal .top{border-radius:0}
+#page-calibration .app{padding-top:14px}
+.home-hero{max-width:1180px;margin:34px auto 22px;padding:0 22px}
+.home-hero h1{margin:0 0 8px;font-size:34px;color:#0f172a}
+.home-hero p{margin:0;color:#64748b;font-size:15px}
+.home-grid{max-width:1180px;margin:0 auto;padding:0 22px 42px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.home-card{text-align:left;border:1px solid #d9e2ec;border-radius:18px;background:#fff;padding:24px;min-height:230px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 30px rgba(15,23,42,.08);transition:transform .15s,box-shadow .15s,border-color .15s}
+.home-card:hover{transform:translateY(-4px);border-color:#2563eb;box-shadow:0 18px 38px rgba(37,99,235,.16)}
+.home-icon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:#eff6ff;color:#2563eb;font-size:28px;font-weight:900}
+.home-card strong{font-size:18px;line-height:1.45;color:#0f172a}
+.home-card p{margin:0;color:#64748b;line-height:1.7;flex:1}
+.home-enter{color:#2563eb;font-weight:900}
+@media(max-width:980px){.home-grid{grid-template-columns:1fr}.home-hero h1{font-size:28px}}
+.conv-wrap{max-width:1280px;margin:0 auto;padding:22px}
+.conv-header h1{margin:0 0 6px;font-size:24px}.conv-header p{margin:0;color:#64748b}
+.conv-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.conv-card{background:#fff;border:1px solid #d9e2ec;border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(15,23,42,.05)}
+.conv-card h2{margin:0 0 14px;font-size:17px}
+.conv-row{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:start;margin-bottom:12px}
+.conv-row label{color:#64748b;padding-top:8px}
+.conv-row input,.conv-row select,.conv-row textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;outline:none;font:inherit}
+.conv-row textarea{resize:vertical}
+.conv-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.conv-actions button{border:0;border-radius:8px;padding:9px 14px;font-weight:800;cursor:pointer;background:#e2e8f0}
+.conv-actions .primary{background:#2563eb;color:#fff}
+.conv-result{display:grid;gap:9px}.conv-result>div{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;border:1px solid #e2e8f0;border-radius:9px;padding:9px 10px;background:#f8fafc}
+.conv-result span{color:#64748b;font-size:12px}.conv-result code{font-family:Consolas,monospace;word-break:break-all;font-weight:800;color:#0f172a}
+.hint{color:#64748b;font-size:12px;line-height:1.6}
+@media(max-width:900px){.conv-grid{grid-template-columns:1fr}.conv-row{grid-template-columns:1fr}.conv-row label{padding:0}}
+.point-layout{display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start}.point-controls,.point-preview{background:#fff;border:1px solid #d9e2ec;border-radius:16px;padding:18px}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:13px;color:#475569}.field input,.field select{height:38px;border:1px solid #cbd5e1;border-radius:9px;padding:0 10px;font-size:14px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.point-preview textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font-family:Consolas,monospace;font-size:12px;line-height:1.55;resize:vertical}@media(max-width:900px){.point-layout{grid-template-columns:1fr}}@media print{.main-nav,.home-hero,.home-grid{display:none!important}.page{display:none!important}.page.active{display:block!important}#page-calibration .control-panel,#page-calibration .info-grid,#page-calibration .status-box,#page-calibration .note,#page-calibration .btn-row,#page-points .point-controls,#page-points .btn-row{display:none!important}.point-layout{display:block}.point-preview{border:0;padding:0}}
+
+:root{--bg:#eef2f7;--panel:#fff;--border:#cbd5e1;--text:#172033;--muted:#64748b;--blue:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706;--purple:#7c3aed;--head:#e8eef7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;font-size:13px}
+.top{background:#0f172a;color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{margin:0;font-size:20px}.top p{margin:5px 0 0;color:#cbd5e1;font-size:12px}
+.wrap{max-width:1680px;margin:0 auto;padding:16px}
+.toolbar{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+button{border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;background:#e2e8f0;color:#334155}
+button:hover{filter:brightness(.97)}
+.primary{background:var(--blue);color:#fff}.success{background:var(--green);color:#fff}.danger{background:var(--red);color:#fff}.warn{background:var(--amber);color:#fff}.purple{background:var(--purple);color:#fff}
+.field{display:flex;align-items:center;gap:6px;color:var(--muted)}
+input,select,textarea{font:inherit;border:1px solid #cbd5e1;border-radius:7px;padding:7px 8px;background:#fff;color:var(--text);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+textarea{resize:vertical;min-height:30px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{padding:10px 20px;border-radius:10px 10px 0 0;background:#dbe3ee;color:#475569;font-weight:800;border:1px solid var(--border);border-bottom:0}
+.tab.active{background:#fff;color:var(--blue)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px}.stat .k{color:var(--muted);font-size:12px}.stat .v{font-size:22px;font-weight:900;margin-top:3px}
+.group-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:16px;break-inside:avoid;page-break-inside:avoid}
+.group-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:16px;font-weight:900}
+.group-title .count{font-size:12px;color:var(--muted);font-weight:700}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{border:1px solid #94a3b8;padding:5px 6px;text-align:left;vertical-align:top;word-break:break-word}
+th{background:var(--head);font-weight:900;white-space:nowrap}
+td input,td select,td textarea{width:100%;min-width:0;border:0;background:transparent;padding:3px 2px;border-radius:4px}
+td input:focus,td select:focus,td textarea:focus{background:#fff;border:1px solid var(--blue);box-shadow:none}
+td textarea{min-height:34px;line-height:1.4}
+.idx{text-align:center;color:#64748b;font-family:Consolas,monospace}
+.addr{font-family:Consolas,monospace;font-weight:800}
+.del{color:var(--red);cursor:pointer;font-weight:900;text-align:center}
+.empty{background:#fff;border:1px dashed #94a3b8;border-radius:12px;padding:38px;text-align:center;color:#64748b}
+.context-menu{position:fixed;z-index:9999;display:none;min-width:168px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.22);padding:6px}
+.context-menu button{display:block;width:100%;text-align:left;background:transparent;border-radius:7px;padding:8px 10px;font-weight:700;color:#334155}
+.context-menu button:hover{background:#eef2ff;color:#1d4ed8}
+.context-menu button.danger{color:#dc2626}.context-menu button.danger:hover{background:#fef2f2}
+.save-state{font-size:12px;color:#16a34a;font-weight:800;margin-left:8px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.modal.show{display:flex}.modal-box{background:#fff;border-radius:16px;width:min(820px,96vw);max-height:90vh;overflow:auto}
+.modal-head{padding:16px 18px;border-bottom:1px solid var(--border);font-weight:900;font-size:16px}
+.modal-body{padding:18px}.modal-foot{padding:14px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.form-row{display:flex;flex-direction:column;gap:5px}.form-row label{color:var(--muted);font-size:12px}
+.radio-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding-top:8px}.radio-row label{display:flex;gap:5px;align-items:center}
+.preview{border:1px solid var(--border);border-radius:10px;padding:10px;background:#f8fafc;font-family:Consolas,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;margin-top:12px}
+@media(max-width:900px){.stats,.grid2,.grid3{grid-template-columns:1fr}.tabs{flex-direction:column}.tab{border-radius:10px}}
+@media print{
+ body{background:#fff;font-size:9px}.top,.toolbar,.tabs,.stats,.del,.modal{display:none!important}.wrap{max-width:none;padding:0}
+ .group-card{border:0;border-radius:0;padding:0;margin:0 0 8mm;break-inside:avoid;page-break-inside:avoid}
+ .group-title{font-size:13px;margin-bottom:4px}.table-wrap{overflow:visible}
+ table{width:100%}th,td{padding:2.5px 3px}.label{background:#f1f5f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .page-break{break-before:page;page-break-before:always}
+ @page{size:A4 landscape;margin:8mm}
+}
+:root {
+      --bg: #f3f6fa;
+      --panel: #fff;
+      --border: #d9e2ec;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --dark: #111827;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-size: 16px;
+    }
+
+    .app { min-height: 100vh; padding: 22px; }
+    .header { margin-bottom: 18px; }
+    .header h1 { margin: 0; font-size: 26px; }
+    .header p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 430px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    .panel-body { padding: 16px; }
+    .section + .section { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border); }
+    .section-title { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: #334155; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    label { color: var(--muted); font-size: 15px; }
+    input, select {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 10px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    input[type="number"] {
+      padding-right: 4px;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+    .two-col .row {
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .primary { background: var(--blue); color: #fff; }
+    .success { background: var(--green); color: #fff; }
+    .secondary { background: #e2e8f0; color: #334155; }
+    .warning { background: #f59e0b; color: #fff; }
+
+    .preview-wrap {
+      min-height: 720px;
+      padding: 28px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      overflow: auto;
+      background:
+        linear-gradient(45deg, #eef2f7 25%, transparent 25%),
+        linear-gradient(-45deg, #eef2f7 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #eef2f7 75%),
+        linear-gradient(-45deg, transparent 75%, #eef2f7 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    #boardSvg {
+      background: #fff;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .info-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .info-card .k { color: var(--muted); font-size: 14px; margin-bottom: 5px; }
+    .info-card .v { font-family: Consolas, monospace; font-weight: 700; font-size: 15px; }
+
+    .status-box {
+      border-radius: 10px;
+      padding: 11px 12px;
+      line-height: 1.65;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .status-good { background: var(--green-soft); color: #166534; border: 1px solid #bbf7d0; }
+    .status-warn { background: var(--amber-soft); color: #92400e; border: 1px solid #fde68a; }
+    .status-bad { background: var(--red-soft); color: #991b1b; border: 1px solid #fecaca; }
+    .status-info { background: var(--blue-soft); color: #1e40af; border: 1px solid #bfdbfe; }
+
+    .note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--blue-soft);
+      color: #1e40af;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+    .checkbox-row input { width: auto; }
+    .hint { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 6px 0 0; }
+
+    .calc-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      font-size: 14px;
+    }
+    .calc-line:last-child { border-bottom: 0; }
+    .calc-line span:first-child { color: var(--muted); }
+    .calc-line span:last-child { font-family: Consolas, monospace; font-weight: 700; }
+
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .header, .control-panel, .info-grid, .status-box, .note, .btn-row { display: none !important; }
+      .app { padding: 0; }
+      .layout { display: block; }
+      .panel { box-shadow: none; border: 0; }
+      .preview-wrap { min-height: auto; padding: 0; background: #fff; overflow: visible; }
+      #boardSvg { box-shadow: none; width: 100%; max-width: 100%; }
+      @page { size: A4; margin: 10mm; }
+    }</style>
+</head>
+<body>
+<nav class="main-nav" id="mainNav">
+<button class="nav-btn" data-page="home">主页</button>
+<button class="nav-btn" data-page="signal">信号&amp;变量表申明</button>
+<button class="nav-btn" data-page="calibration">标定板自动生成工具</button>
+<button class="nav-btn" data-page="points">机器人点位生成</button>
+<button class="nav-btn" data-page="convert">进制转换</button>
+<button class="nav-btn" data-page="material">自动化架设耗材评估表</button>
+<button class="nav-btn" data-page="wiring">接线记录</button>
+<span class="nav-spacer"></span>
+<div class="global-data-actions">
+  <button id="globalImportBtn" type="button">导入本地数据</button>
+  <button id="globalExportBtn" type="button">导出本地数据</button>
+  <input id="globalImportFile" type="file" accept=".json,application/json" hidden>
+</div>
+</nav>
+<section class="page active" id="page-home">
+  <div class="home-hero">
+    <h1>工控工具集</h1>
+    <p>选择需要使用的工具模块，进入对应工作页面。</p>
+  </div>
+  <div class="home-grid">
+    <button class="home-card" data-go="signal">
+      <span class="home-icon">▤</span>
+      <strong>信号&amp;变量表申明</strong>
+      <p>信号分组、变量统计、地址生成、CSV 导入导出、保存恢复和打印。</p>
+      <span class="home-enter">进入模块 →</span>
+    </button>
+    <button class="home-card" data-go="calibration">
+      <span class="home-icon">◎</span>
+      <strong>标定板自动生成工具</strong>
+      <p>棋盘格、圆点阵列、九点、十二点、像素当量计算、SVG/PNG 导出。</p>
+      <span class="home-enter">进入模块 →</span>
+    </button>
+    <button class="home-card" data-go="points">
+      <span class="home-icon">⌖</span>
+      <strong>机器人点位生成</strong>
+      <p>生成九点、十二点、安全点及机器人运动顺序，支持坐标表和程序片段导出。</p>
+      <span class="home-enter">进入模块 →</span>
+    </button>
+    <button class="home-card" data-go="convert">
+      <span class="home-icon">⇄</span>
+      <strong>进制转换</strong>
+      <p>十进制、十六进制、二进制、ASCII、字节流、寄存器字和字节序转换。</p>
+      <span class="home-enter">进入模块 →</span>
+    </button>
+    <button class="home-card" data-go="material">
+      <span class="home-icon">▦</span>
+      <strong>自动化架设耗材评估表</strong>
+      <p>大类/小类联动、用途绑定、按类别分表统计、数量与单位管理、CSV 导入导出和打印。</p>
+      <span class="home-enter">进入模块 →</span>
+    </button>
+    <button class="home-card" data-go="wiring">
+      <span class="home-icon">⌇</span>
+      <strong>接线记录</strong>
+      <p>按 2/8/16 芯、红蓝无编号、8 芯彩色线自动拆芯，逐根记录用途、起止设备、端子和备注。</p>
+      <span class="home-enter">进入模块 →</span>
+    </button>
+  </div>
+</section>
+<section class="page" id="page-signal"><div class="top"><div><h1>信号&amp;变量表申明</h1><p>信号按设备和输入/输出分组；每个分组独立成表，打印时不跨页截断。</p></div><div id="clock" style="font-family:Consolas,monospace"></div></div>
+<div class="wrap">
+  <div class="tabs"><button class="tab active" id="tabSignal">信号表</button><button class="tab" id="tabVariable">变量表</button></div>
+  <div class="stats" id="signalStats">
+    <div class="stat"><div class="k">信号总数</div><div class="v" id="statTotal">0</div></div>
+    <div class="stat"><div class="k">DI 输入</div><div class="v" id="statDI">0</div></div>
+    <div class="stat"><div class="k">DO 输出</div><div class="v" id="statDO">0</div></div>
+  </div>
+  <div class="stats" id="variableStats" style="display:none;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+    <div class="stat"><div class="k">变量总数</div><div class="v" id="statVarTotal">0</div></div>
+    <div id="varTypeStats" style="display:contents"></div>
+  </div>
+  <div class="toolbar" id="signalToolbar">
+    <button class="primary" id="addSignal">＋ 新增信号</button>
+    <button id="batchAddr">批量生成地址</button>
+    <button class="success" id="exportCsv">导出 CSV</button>
+    <button id="importCsv">导入 CSV</button><input type="file" id="fileInput" accept=".csv" style="display:none">
+    <button id="copyTable">复制当前表</button>
+    <button class="warn" id="printBtn">打印 / PDF</button>
+    <button id="saveSignalBtn">保存信号表</button>
+    <button class="danger" id="clearBtn">清空当前表</button>
+    <span class="save-state" id="signalSaveState"></span>
+    <div class="field" style="margin-left:auto"><span>筛选</span><select id="filterType"><option value="">全部</option><option>DI</option><option>DO</option></select><input id="search" placeholder="搜索名称/地址/备注" style="width:210px"></div>
+  </div>
+  <div class="toolbar" id="variableToolbar" style="display:none">
+    <button class="purple" id="addVariable">＋ 新增变量</button>
+    <button class="success" id="exportVarCsv">导出 CSV</button>
+    <button id="importVarCsv">导入 CSV</button><input type="file" id="varFileInput" accept=".csv" style="display:none">
+    <button id="copyVarTable">复制当前表</button>
+    <button class="warn" id="printVarBtn">打印 / PDF</button>
+    <button id="saveVarBtn">保存变量表</button>
+    <button class="danger" id="clearVarBtn">清空变量表</button>
+    <span class="save-state" id="varSaveState"></span>
+    <div class="field" style="margin-left:auto"><input id="varSearch" placeholder="搜索变量名称/说明" style="width:240px"></div>
+  </div>
+  <div id="signalView"></div>
+  <div id="variableView" style="display:none"></div>
+</div>
+
+<div class="modal" id="addrModal"><div class="modal-box"><div class="modal-head">批量生成地址</div><div class="modal-body">
+  <div class="grid3">
+    <div class="form-row"><label>设备/系统</label><select id="addrSystem"><option>ABB</option><option>库卡</option><option>FANUC</option><option>PLC</option></select></div>
+    <div class="form-row"><label>方向</label><select id="addrDir"><option>输入 DI</option><option>输出 DO</option></select></div>
+    <div class="form-row"><label>生成数量</label><input id="addrCount" type="number" min="1" max="256" value="16"></div>
+  </div>
+  <div class="grid3" style="margin-top:12px">
+    <div class="form-row"><label>起始组/字节</label><input id="addrGroup" type="number" min="0" value="10"></div>
+    <div class="form-row"><label>起始位</label><input id="addrBit" type="number" min="0" max="15" value="1"></div>
+    <div class="form-row"><label>每组点数</label><input id="addrPerGroup" type="number" min="1" max="32" value="16"></div>
+  </div>
+  <div class="radio-row"><label><input type="radio" name="addrMode" value="append" checked>追加到信号表</label><label><input type="radio" name="addrMode" value="replace">替换信号表</label></div>
+  <div class="preview" id="addrPreview"></div>
+</div><div class="modal-foot"><button id="addrCancel">取消</button><button class="primary" id="addrApply">生成并写入</button></div></div></div>
+
+<div class="context-menu" id="rowMenu">
+  <button data-action="insertAbove">在上方插入一行</button>
+  <button data-action="insertBelow">在下方插入一行</button>
+  <button class="danger" data-action="delete">删除此行</button>
+</div>
+
+<div class="modal" id="varModal"><div class="modal-box"><div class="modal-head">新增变量</div><div class="modal-body">
+  <div class="grid2">
+    <div class="form-row"><label>变量名称</label><input id="varName" placeholder="例如：计算层高"></div>
+    <div class="form-row"><label>变量类型</label><select id="varType"><option>BOOL</option><option>INT</option><option>DINT</option><option>REAL</option><option>STRING</option><option>NUM</option><option>ROBOT</option><option>POSITION</option><option>ARRAY</option></select></div>
+    <div class="form-row"><label>初始值</label><input id="varInit" placeholder="例如：0"></div>
+  </div>
+  <div class="form-row" style="margin-top:12px"><label>变量说明</label><textarea id="varDesc" rows="5" placeholder="变量用途、取值范围、读写方向等"></textarea></div>
+</div><div class="modal-foot"><button id="varCancel">取消</button><button class="primary" id="varApply">加入变量表</button></div></div></div>
+
+<script>
+if(!window.__signalToolLoaded){
+window.__signalToolLoaded=true;
+const STORAGE_KEY='signal-table-tool-v4';
+const signalFields=['name','type','dir','system','addr','source','target','format','trigger','action','reset','status','note'];
+const varFields=['name','type','init','desc'];
+let signals=[],variables=[],currentTab='signal',filterType='',keyword='';
+function $(id){return document.getElementById(id)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify({signals,variables}))}
+function load(){try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY));if(d){signals=Array.isArray(d.signals)?d.signals:[];variables=Array.isArray(d.variables)?d.variables:[];return}}catch(e){}signals=[];variables=[]}
+function blankSignal(){return{id:uid(),name:'',type:'DI',dir:'输入',system:'PLC',addr:'',source:'',target:'',format:'开关量',trigger:'',action:'',reset:'',status:'待确认',note:''}}
+function blankVariable(){return{id:uid(),name:'',type:'INT',init:'0',desc:''}}
+function filteredSignals(){return signals.filter(r=>{const ok=!filterType||r.type===filterType;const q=keyword.trim().toLowerCase();return ok&&(!q||[r.name,r.addr,r.source,r.target,r.action,r.note].join(' ').toLowerCase().includes(q))})}
+function filteredVariables(){const q=($('varSearch')?.value||'').trim().toLowerCase();return variables.filter(r=>!q||[r.name,r.type,r.init,r.desc].join(' ').toLowerCase().includes(q))}
+function inputCell(r,f,type='text',opts){if(type==='select')return `<select data-f="${f}">${opts.map(x=>`<option ${r[f]===x?'selected':''}>${x}</option>`).join('')}</select>`;if(type==='textarea')return `<textarea data-f="${f}">${esc(r[f])}</textarea>`;return `<input data-f="${f}" type="${type}" value="${esc(r[f])}">`}
+function groupKey(r){return `${r.system||'其他'}||${r.type||'DI'}`}
+function groupTitle(r){const dir=r.type==='DO'?'输出 DO':'输入 DI';return `${r.system||'其他'} ${dir}`}
+function render(){
+ $('tabSignal').classList.toggle('active',currentTab==='signal');$('tabVariable').classList.toggle('active',currentTab==='variable');
+ $('signalView').style.display=currentTab==='signal'?'block':'none';$('variableView').style.display=currentTab==='variable'?'block':'none';
+ $('signalStats').style.display=currentTab==='signal'?'grid':'none';$('variableStats').style.display=currentTab==='variable'?'grid':'none';
+ $('signalToolbar').style.display=currentTab==='signal'?'flex':'none';$('variableToolbar').style.display=currentTab==='variable'?'flex':'none';
+ $('filterType').disabled=currentTab==='variable';renderSignals();renderVariables();updateStats();save();
+}
+function renderSignals(){
+ const data=filteredSignals();if(!data.length){$('signalView').innerHTML='<div class="empty">暂无信号。</div>';return}
+ const groups={};data.forEach(r=>{const k=groupKey(r);(groups[k]||(groups[k]=[])).push(r)});
+ const order=['ABB||DI','ABB||DO','库卡||DI','库卡||DO','FANUC||DI','FANUC||DO','PLC||DI','PLC||DO'];
+ const keys=Object.keys(groups).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b)});
+ $('signalView').innerHTML=keys.map((k,gi)=>{
+  const rows=groups[k];const first=rows[0];
+  return `<section class="group-card ${gi>0?'page-break':''}" data-group="${esc(k)}">
+   <div class="group-title"><span>${esc(groupTitle(first))} 信号表</span><span class="count">${rows.length} 条</span></div>
+   <div class="table-wrap"><table>
+    <colgroup><col style="width:48px"><col style="width:150px"><col style="width:78px"><col style="width:82px"><col style="width:105px"><col style="width:135px"><col style="width:105px"><col style="width:105px"><col style="width:105px"><col style="width:190px"><col style="width:210px"><col style="width:190px"><col style="width:95px"><col style="width:160px"><col style="width:48px"></colgroup>
+    <thead><tr><th>序号</th><th>信号名称</th><th>类型</th><th>方向</th><th>设备/系统</th><th>地址</th><th>来源</th><th>目标</th><th>数据格式</th><th>触发条件</th><th>动作/含义</th><th>复位/结束条件</th><th>状态</th><th>备注</th><th></th></tr></thead>
+    <tbody>${rows.map((r,i)=>`<tr data-id="${r.id}">
+      <td class="idx">${i+1}</td><td>${inputCell(r,'name')}</td><td>${inputCell(r,'type','select',['DI','DO'])}</td><td>${inputCell(r,'dir','select',['输入','输出'])}</td><td>${inputCell(r,'system','select',['ABB','库卡','FANUC','PLC','视觉','上位机','其他'])}</td><td class="addr">${inputCell(r,'addr')}</td><td>${inputCell(r,'source')}</td><td>${inputCell(r,'target')}</td><td>${inputCell(r,'format','select',['开关量','ASCII','HEX','十进制','TCP','RS485','RS232'])}</td><td>${inputCell(r,'trigger','textarea')}</td><td>${inputCell(r,'action','textarea')}</td><td>${inputCell(r,'reset','textarea')}</td><td>${inputCell(r,'status','select',['待确认','已确认','已接线','调试中','已完成'])}</td><td>${inputCell(r,'note','textarea')}</td><td class="del" data-del="${r.id}">删</td>
+    </tr>`).join('')}</tbody>
+   </table></div>
+  </section>`;
+ }).join('');
+}
+function renderVariables(){
+ const data=filteredVariables();if(!data.length){$('variableView').innerHTML='<div class="empty">暂无变量。</div>';return}
+ $('variableView').innerHTML=`<section class="group-card"><div class="group-title"><span>变量表</span><span class="count">${data.length} 个</span></div><div class="table-wrap"><table>
+ <colgroup><col style="width:60px"><col style="width:240px"><col style="width:160px"><col style="width:180px"><col style="width:auto"><col style="width:60px"></colgroup>
+ <thead><tr><th>序号</th><th>变量名称</th><th>变量类型</th><th>初始值</th><th>变量说明</th><th></th></tr></thead>
+ <tbody>${data.map((r,i)=>`<tr data-id="${r.id}"><td class="idx">${i+1}</td><td>${inputCell(r,'name')}</td><td>${inputCell(r,'type','select',['BOOL','INT','DINT','REAL','STRING','NUM','ROBOT','POSITION','ARRAY'])}</td><td>${inputCell(r,'init')}</td><td>${inputCell(r,'desc','textarea')}</td><td class="del" data-del="${r.id}">删</td></tr>`).join('')}</tbody>
+ </table></div></section>`;
+}
+const VAR_TYPE_LABELS={BOOL:'布尔',INT:'整数',DINT:'双整数',REAL:'实数',STRING:'字符串',NUM:'数值',ROBOT:'机器人',POSITION:'位置数据',ARRAY:'数组'};
+function varTypeLabel(type){return VAR_TYPE_LABELS[type]||type||'未分类'}
+function updateStats(){$('statTotal').textContent=signals.length;$('statDI').textContent=signals.filter(r=>r.type==='DI').length;$('statDO').textContent=signals.filter(r=>r.type==='DO').length;$('statVarTotal').textContent=variables.length;const counts={};variables.forEach(r=>{const t=(r.type||'未分类').toUpperCase();counts[t]=(counts[t]||0)+1});const order=['BOOL','INT','DINT','REAL','NUM','STRING','ROBOT','POSITION','ARRAY'];const keys=Object.keys(counts).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b)});$('varTypeStats').innerHTML=keys.map(k=>`<div class="stat"><div class="k">${esc(varTypeLabel(k))} · ${esc(k)}</div><div class="v">${counts[k]}</div></div>`).join('')}
+let contextTarget=null;
+function markDirty(kind){const el=$(kind==='signal'?'signalSaveState':'varSaveState');if(el){el.textContent='有未保存修改';el.style.color='#d97706'}}
+function markSaved(kind){const el=$(kind==='signal'?'signalSaveState':'varSaveState');if(el){el.textContent='已保存';el.style.color='#16a34a'}}
+function bindView(id,getList,kind){$(id).addEventListener('input',e=>{const tr=e.target.closest('tr');if(!tr)return;const f=e.target.dataset.f;const row=getList().find(x=>x.id===tr.dataset.id);if(row&&f){row[f]=e.target.value;updateStats();save();markDirty(kind)}});$(id).addEventListener('change',e=>{const tr=e.target.closest('tr');if(!tr)return;const f=e.target.dataset.f;const row=getList().find(x=>x.id===tr.dataset.id);if(row&&f){row[f]=e.target.value;updateStats();render();save();markDirty(kind)}});$(id).addEventListener('click',e=>{if(!e.target.dataset.del)return;if(confirm('确定删除这一条？')){const list=getList();const i=list.findIndex(x=>x.id===e.target.dataset.del);if(i>=0)list.splice(i,1);render();save();markDirty(kind)}});$(id).addEventListener('contextmenu',e=>{const tr=e.target.closest('tr');if(!tr)return;e.preventDefault();contextTarget={kind,id:tr.dataset.id};const menu=$('rowMenu');menu.style.display='block';const x=Math.min(e.clientX,innerWidth-menu.offsetWidth-10),y=Math.min(e.clientY,innerHeight-menu.offsetHeight-10);menu.style.left=x+'px';menu.style.top=y+'px'})}
+bindView('signalView',()=>signals,'signal');bindView('variableView',()=>variables,'variable');
+function hideRowMenu(){$('rowMenu').style.display='none'}
+document.addEventListener('click',hideRowMenu);document.addEventListener('scroll',hideRowMenu,true);window.addEventListener('resize',hideRowMenu);
+$('rowMenu').addEventListener('click',e=>{const btn=e.target.closest('button[data-action]');if(!btn||!contextTarget)return;const {kind,id}=contextTarget;const list=kind==='signal'?signals:variables;const i=list.findIndex(x=>x.id===id);if(i<0)return;const action=btn.dataset.action;if(action==='delete'){if(confirm('确定删除这一行？'))list.splice(i,1)}else{const row=kind==='signal'?blankSignal():blankVariable();if(action==='insertAbove')list.splice(i,0,row);else list.splice(i+1,0,row)}render();save();markDirty(kind);hideRowMenu()});
+function csvCell(v){v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCsv(){const fields=signalFields;const headers=['序号','信号名称','类型','方向','设备/系统','地址','来源','目标','数据格式','触发条件','动作/含义','复位/结束条件','状态','备注'];const data=filteredSignals();const lines=[headers.join(',')];data.forEach((r,i)=>lines.push([i+1,...fields.map(f=>r[f])].map(csvCell).join(',')));download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'信号表.csv')}
+function exportVarCsv(){const fields=varFields;const headers=['序号','变量名称','变量类型','初始值','变量说明'];const data=filteredVariables();const lines=[headers.join(',')];data.forEach((r,i)=>lines.push([i+1,...fields.map(f=>r[f])].map(csvCell).join(',')));download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'变量表.csv')}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function parseCsv(text){const lines=text.replace(/^\ufeff/,'').split(/\r?\n/).filter(Boolean);const parseLine=line=>{const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}else if(c===','&&!q){out.push(cur);cur=''}else cur+=c}out.push(cur);return out};const headers=parseLine(lines[0]).map(x=>x.trim());const map={'信号名称':'name','类型':'type','方向':'dir','设备/系统':'system','地址':'addr','来源':'source','目标':'target','数据格式':'format','触发条件':'trigger','动作/含义':'action','复位/结束条件':'reset','状态':'status','备注':'note','变量名称':'name','变量类型':'type','初始值':'init','变量说明':'desc','说明':'desc'};return lines.slice(1).map(line=>{const cells=parseLine(line);const o={id:uid()};headers.forEach((h,i)=>{const k=map[h];if(k)o[k]=cells[i]??''});return o})}
+function importCsv(file,forceTab){const reader=new FileReader();reader.onload=()=>{try{const data=parseCsv(reader.result);if(!data.length)throw new Error('没有数据');const isVar=forceTab==='variable'||(!forceTab&&data.some(r=>r.type&&!['DI','DO'].includes(r.type)));if(isVar){variables=data.map(x=>({...blankVariable(),...x}));currentTab='variable'}else{signals=data.map(x=>({...blankSignal(),...x}));currentTab='signal'}render()}catch(e){alert('导入失败：'+e.message)}};reader.readAsText(file,'utf-8')}
+function copyTable(){const fields=signalFields;const headers=['序号','信号名称','类型','方向','设备/系统','地址','来源','目标','数据格式','触发条件','动作/含义','复位/结束条件','状态','备注'];const data=filteredSignals();const tsv=[headers.join('\t'),...data.map((r,i)=>[i+1,...fields.map(f=>r[f])].join('\t'))].join('\n');navigator.clipboard.writeText(tsv).then(()=>alert('已复制，可粘贴到 Excel/WPS'))}
+function copyVarTable(){const fields=varFields;const headers=['序号','变量名称','变量类型','初始值','变量说明'];const data=filteredVariables();const tsv=[headers.join('\t'),...data.map((r,i)=>[i+1,...fields.map(f=>r[f])].join('\t'))].join('\n');navigator.clipboard.writeText(tsv).then(()=>alert('已复制，可粘贴到 Excel/WPS'))}
+function generateAddresses(o){const out=[];const isInput=o.dir.includes('输入');const prefix=isInput?'DI':'DO';for(let i=0;i<o.count;i++){let addr='';if(o.system==='ABB'){const b=o.bit+i;const g=o.group+Math.floor(b/o.perGroup);addr=`${prefix}${g}_${(b%o.perGroup)+1}`}else if(o.system==='库卡'||o.system==='FANUC'){addr=`${prefix}${o.bit+i}`}else{const b=o.bit+i;const byte=o.group+Math.floor(b/8);addr=`${isInput?'X':'Y'}${byte}${b%8}`}out.push(addr)}return out}
+function getAddrOptions(){return{system:$('addrSystem').value,dir:$('addrDir').value,count:Math.max(1,Number($('addrCount').value||16)),group:Number($('addrGroup').value||0),bit:Number($('addrBit').value||1),perGroup:Math.max(1,Number($('addrPerGroup').value||16))}}
+function updateAddrPreview(){$('addrPreview').textContent=generateAddresses(getAddrOptions()).join('\n')}
+function applyAddresses(){const o=getAddrOptions();const addrs=generateAddresses(o);const isInput=o.dir.includes('输入');const rows=addrs.map(addr=>({...blankSignal(),type:isInput?'DI':'DO',dir:isInput?'输入':'输出',system:o.system,addr,name:`${o.system} ${isInput?'DI':'DO'} ${addr}`,source:o.system,target:'PLC'}));if(document.querySelector('input[name="addrMode"]:checked').value==='replace')signals=rows;else signals.push(...rows);currentTab='signal';$('addrModal').classList.remove('show');render()}
+$('tabSignal').onclick=()=>{currentTab='signal';render()};$('tabVariable').onclick=()=>{currentTab='variable';render()};
+$('addSignal').onclick=()=>{currentTab='signal';signals.push(blankSignal());render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})};
+$('addVariable').onclick=()=>{$('varModal').classList.add('show');$('varName').focus()};$('varCancel').onclick=()=>$('varModal').classList.remove('show');
+$('varApply').onclick=()=>{if(!$('varName').value.trim()){alert('请填写变量名称');return}variables.push({id:uid(),name:$('varName').value.trim(),type:$('varType').value,init:$('varInit').value.trim(),desc:$('varDesc').value.trim()});$('varModal').classList.remove('show');currentTab='variable';render()};
+$('batchAddr').onclick=()=>{updateAddrPreview();$('addrModal').classList.add('show')};$('addrCancel').onclick=()=>$('addrModal').classList.remove('show');$('addrApply').onclick=applyAddresses;
+['addrSystem','addrDir','addrCount','addrGroup','addrBit','addrPerGroup'].forEach(id=>$(id).addEventListener('input',updateAddrPreview));document.querySelectorAll('input[name="addrMode"]').forEach(r=>r.addEventListener('change',updateAddrPreview));
+$('exportCsv').onclick=exportCsv;$('importCsv').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{if(e.target.files[0])importCsv(e.target.files[0]);e.target.value=''};
+$('exportVarCsv').onclick=exportVarCsv;$('importVarCsv').onclick=()=>$('varFileInput').click();$('varFileInput').onchange=e=>{if(e.target.files[0])importCsv(e.target.files[0],'variable');e.target.value=''};
+$('copyTable').onclick=copyTable;$('copyVarTable').onclick=copyVarTable;$('printBtn').onclick=()=>window.print();$('printVarBtn').onclick=()=>window.print();
+$('clearBtn').onclick=()=>{if(confirm('确定清空信号表？建议先导出 CSV。')){signals=[];render();save();markDirty('signal')}};
+$('clearVarBtn').onclick=()=>{if(confirm('确定清空变量表？建议先导出 CSV。')){variables=[];render();save();markDirty('variable')}};
+function manualSave(kind){save();markSaved(kind);const el=$(kind==='signal'?'signalSaveState':'varSaveState');if(el){el.textContent='已保存 '+new Date().toLocaleTimeString('zh-CN',{hour12:false})}}
+$('saveSignalBtn').onclick=()=>manualSave('signal');$('saveVarBtn').onclick=()=>manualSave('variable');
+$('filterType').onchange=e=>{filterType=e.target.value;render()};$('search').oninput=e=>{keyword=e.target.value;render()};$('varSearch').oninput=()=>render();
+setInterval(()=>{$('clock').textContent=new Date().toLocaleString('zh-CN',{hour12:false})},1000);load();render();markSaved('signal');markSaved('variable');
+}
+</script></section>
+<section class="page" id="page-calibration"><div class="app">
+    <header class="header">
+      <h1>视野匹配标定板生成器</h1>
+      <p>先按相机视野、分辨率和标定方式推荐尺寸，再生成棋盘格、圆点阵列、九点或十二点机器人标定板。</p>
+    </header>
+
+    <div class="layout">
+      <aside class="panel control-panel">
+        <div class="panel-head">参数设置</div>
+        <div class="panel-body">
+          <div class="section">
+            <p class="section-title">相机视野与分辨率</p>
+            <div class="two-col">
+              <div class="row">
+                <label>视野宽 mm</label>
+                <input id="fovW" type="number" min="1" step="0.1" value="750" />
+              </div>
+              <div class="row">
+                <label>视野高 mm</label>
+                <input id="fovH" type="number" min="1" step="0.1" value="632" />
+              </div>
+            </div>
+            <p class="hint">视野宽/高是相机画面实际覆盖的物理范围，不是镜头到工件的距离。</p>
+            <div class="two-col">
+              <div class="row">
+                <label>分辨率宽</label>
+                <input id="resW" type="number" min="1" step="1" value="2432" />
+              </div>
+              <div class="row">
+                <label>分辨率高</label>
+                <input id="resH" type="number" min="1" step="1" value="2048" />
+              </div>
+            </div>
+            <p class="hint">分辨率填视觉软件实际图像尺寸；如果做了 ROI 裁切，就填裁切后的尺寸。</p>
+            <div class="row">
+              <label>工作距离 mm</label>
+              <input id="workDistance" type="number" min="0" step="0.1" value="320" />
+            </div>
+            <p class="hint">工作距离是镜头前端到工件表面的垂直距离，用于记录安装高度；有高低差时应分别填写。</p>
+            <div class="row">
+              <label>占用比例</label>
+              <input id="fillRatio" type="number" min="0.2" max="0.95" step="0.05" value="0.7" />
+            </div>
+            <p class="hint">占用比例建议 0.6～0.8。棋盘格畸变校正可适当放大；机器人九点/十二点标定不一定要占满视野。</p>
+          </div>
+
+          <div class="section">
+            <p class="section-title">机器人实际工作范围</p>
+            <div class="two-col">
+              <div class="row">
+                <label>工作宽 mm</label>
+                <input id="robotW" type="number" min="1" step="0.1" value="400" />
+              </div>
+              <div class="row">
+                <label>工作高 mm</label>
+                <input id="robotH" type="number" min="1" step="0.1" value="300" />
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="row">
+                <label>最大旋转 °</label>
+                <input id="maxAngle" type="number" min="0" max="360" step="1" value="180" />
+              </div>
+              <div class="row">
+                <label>打印方式</label>
+                <select id="paperSize">
+                  <option value="A4">A4 普通打印</option>
+                  <option value="A3">A3 打印</option>
+                  <option value="custom">自定义纸张</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <label>光照条件</label>
+              <select id="lighting">
+                <option value="good">良好：特征约 18～22 px</option>
+                <option value="normal" selected>一般：特征约 26～30 px</option>
+                <option value="poor">较差/反光：特征约 32～40 px</option>
+              </select>
+            </div>
+            <p class="hint">工作范围是机器人实际取料、放料、拍照的区域，不是整个相机视野。最大旋转角度用于判断是否需要十二点或多角度标定。</p>
+          </div>
+
+          <div class="section">
+            <p class="section-title">标定方式</p>
+            <div class="row">
+              <label>类型</label>
+              <select id="boardType">
+                <option value="chess">棋盘格：畸变/内参标定</option>
+                <option value="circle">圆点阵列：定位/手眼标定</option>
+                <option value="nine">九点标定：机器人坐标映射</option>
+                <option value="twelve">十二点标定：含旋转角度</option>
+              </select>
+            </div>
+            <div class="row">
+              <label>方向</label>
+              <select id="orientation">
+                <option value="landscape">横向</option>
+                <option value="portrait">纵向</option>
+              </select>
+            </div>
+            <div class="btn-row">
+              <button class="primary" id="autoBtn">自动推荐参数</button>
+              <button class="secondary" id="applyBtn">应用推荐值</button>
+            </div>
+          </div>
+
+          <div class="section" id="arraySection">
+            <p class="section-title">阵列参数</p>
+            <div class="two-col">
+              <div class="row">
+                <label>列数</label>
+                <input id="cols" type="number" min="2" max="100" value="12" />
+              </div>
+              <div class="row">
+                <label>行数</label>
+                <input id="rows" type="number" min="2" max="100" value="9" />
+              </div>
+            </div>
+            <div class="two-col">
+              <div class="row">
+                <label id="spacingLabel">横向间距</label>
+                <input id="spacing" type="number" min="0.1" step="0.1" value="10" />
+              </div>
+              <div class="row" id="spacingYRow">
+                <label>纵向间距</label>
+                <input id="spacingY" type="number" min="0.1" step="0.1" value="10" />
+              </div>
+            </div>
+            <p class="hint" id="spacingHint">点间距是相邻两个标定点中心之间的距离；棋盘格中对应格子边长，圆点阵列中对应相邻圆心距离。九点强制横纵等距，十二点可分别设置横向、纵向间距。</p>
+            <div class="row">
+              <label>边距 mm</label>
+              <input id="margin" type="number" min="0" step="0.1" value="10" />
+            </div>
+          </div>
+
+          <div class="section" id="chessSection">
+            <p class="section-title">棋盘格参数</p>
+            <div class="row">
+              <label>格子尺寸</label>
+              <input id="cellSize" type="number" min="0.1" step="0.1" value="8" />
+            </div>
+            <p class="hint">特征尺寸：棋盘格单个黑白格子的边长。建议在图像中约 15～20 px 以上。</p>
+            <div class="checkbox-row">
+              <input id="border" type="checkbox" checked />
+              <label for="border" style="margin:0;">显示外边框</label>
+            </div>
+          </div>
+
+          <div class="section" id="circleSection" style="display:none;">
+            <p class="section-title">圆点参数</p>
+            <div class="row">
+              <label>圆点直径</label>
+              <input id="dotDiameter" type="number" min="0.1" step="0.1" value="4" />
+            </div>
+            <p class="hint">特征尺寸：单个圆点的直径。建议在图像中约 15～25 px 以上。</p>
+            <div class="row">
+              <label>排列方式</label>
+              <select id="circleLayout">
+                <option value="grid">矩形阵列</option>
+                <option value="staggered">交错阵列</option>
+              </select>
+            </div>
+            <div class="checkbox-row">
+              <input id="circleBorder" type="checkbox" checked />
+              <label for="circleBorder" style="margin:0;">显示外边框</label>
+            </div>
+          </div>
+
+          <div class="section" id="pointSection" style="display:none;">
+            <p class="section-title">机器人标定点位</p>
+            <div class="row">
+              <label>点直径</label>
+              <input id="pointDiameter" type="number" min="0.1" step="0.1" value="5" />
+            </div>
+            <p class="hint">特征尺寸：单个标定点的直径。建议在图像中约 15～25 px 以上；点位编号和中心十字用于现场对位。</p>
+            <div class="row">
+              <label>中心标记</label>
+              <select id="centerMark">
+                <option value="cross">十字线</option>
+                <option value="ring">圆环</option>
+                <option value="none">无</option>
+              </select>
+            </div>
+            <div class="checkbox-row">
+              <input id="numberPoints" type="checkbox" checked />
+              <label for="numberPoints" style="margin:0;">显示点位编号</label>
+            </div>
+            <div class="checkbox-row">
+              <input id="showSafe" type="checkbox" checked />
+              <label for="showSafe" style="margin:0;">显示安全点标记</label>
+            </div>
+            <p class="hint">九点按 3×3 排列；十二点按“1～4 四角、5 中心、6～12 外围扩展”的布局生成。实际机器人运动顺序、安全点位置和视觉软件要求，以现场标定流程为准。</p>
+          </div>
+
+          <div class="section">
+            <p class="section-title">颜色与导出</p>
+            <div class="two-col">
+              <div class="row">
+                <label>底色</label>
+                <input id="bgColor" type="color" value="#ffffff" />
+              </div>
+              <div class="row">
+                <label>前景色</label>
+                <input id="fgColor" type="color" value="#000000" />
+              </div>
+            </div>
+            <div class="row">
+              <label>PNG 倍率</label>
+              <select id="pngScale">
+                <option value="1">1x</option>
+                <option value="2" selected>2x</option>
+                <option value="3">3x</option>
+                <option value="4">4x</option>
+              </select>
+            </div>
+            <div class="btn-row">
+              <button class="primary" id="generateBtn">生成预览</button>
+              <button class="success" id="svgBtn">导出 SVG</button>
+              <button class="success" id="pngBtn">导出 PNG</button>
+              <button class="secondary" id="printBtn">打印</button>
+            </div>
+          </div>
+
+          <div class="note">
+            打印时请关闭浏览器页眉页脚，选择“实际尺寸/100%”。严格物理尺寸建议导出 SVG，由矢量软件或打印设备按毫米输出。
+          </div>
+        </div>
+      </aside>
+
+      <main>
+        <section class="panel">
+          <div class="panel-head">预览与校验</div>
+          <div class="panel-body">
+            <div id="statusBox" class="status-box status-info"></div>
+
+            <div class="info-grid">
+              <div class="info-card">
+                <div class="k">板宽</div>
+                <div class="v" id="infoWidth">-- mm</div>
+              </div>
+              <div class="info-card">
+                <div class="k">板高</div>
+                <div class="v" id="infoHeight">-- mm</div>
+              </div>
+              <div class="info-card">
+                <div class="k">有效区域</div>
+                <div class="v" id="infoActive">--</div>
+              </div>
+              <div class="info-card">
+                <div class="k">特征数量</div>
+                <div class="v" id="infoCount">--</div>
+              </div>
+            </div>
+
+            <div class="info-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <div class="info-card">
+                <div class="k">像素当量</div>
+                <div class="v" id="infoPixelScale">-- mm/px</div>
+              </div>
+              <div class="info-card">
+                <div class="k">最小特征像素</div>
+                <div class="v" id="infoFeaturePx">-- px</div>
+              </div>
+            </div>
+
+            <div style="margin-top: 14px;">
+              <div class="section-title">推荐计算</div>
+              <div id="calcBox"></div>
+            </div>
+
+            <div class="preview-wrap">
+              <svg id="boardSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    const cal$ = id => document.getElementById(id);
+    const svg = $("boardSvg");
+
+    function num(id, fallback) {
+      const v = parseFloat($(id).value);
+      return Number.isFinite(v) && v > 0 ? v : fallback;
+    }
+
+    function intNum(id, fallback) {
+      const v = parseInt($(id).value, 10);
+      return Number.isFinite(v) && v > 0 ? v : fallback;
+    }
+
+    function mmToPx(mm) {
+      return mm * 96 / 25.4;
+    }
+
+    function fmt(n, d = 2) {
+      return Number.isFinite(n) ? n.toFixed(d) : "--";
+    }
+
+    function getCamera() {
+      return {
+        fovW: num("fovW", 750),
+        fovH: num("fovH", 632),
+        resW: intNum("resW", 2432),
+        resH: intNum("resH", 2048),
+        workDistance: num("workDistance", 320),
+        robotW: num("robotW", 400),
+        robotH: num("robotH", 300),
+        maxAngle: num("maxAngle", 180),
+        paper: $("paperSize").value,
+        lighting: $("lighting").value,
+        fill: Math.min(0.95, Math.max(0.2, num("fillRatio", 0.7)))
+      };
+    }
+
+    function paperLimits(paper) {
+      // 按普通打印机可打印区域保守估算，单位 mm。
+      if (paper === "A3") return { w: 400, h: 277, name: "A3" };
+      if (paper === "custom") return { w: Infinity, h: Infinity, name: "自定义" };
+      return { w: 190, h: 277, name: "A4" };
+    }
+
+    function getConfig() {
+      const type = $("boardType").value;
+      const orientation = $("orientation").value;
+      let cols = intNum("cols", 12);
+      let rows = intNum("rows", 9);
+      const spacing = num("spacing", 10);
+      // 九点强制横纵等距，忽略纵向间距输入，防止旧数据或手动改值造成不等距。
+      const spacingY = type === "nine" ? spacing : num("spacingY", spacing);
+      const margin = num("margin", 10);
+      const cellSize = num("cellSize", spacing);
+      const dotDiameter = num("dotDiameter", 4);
+      const pointDiameter = num("pointDiameter", 5);
+      const bg = $("bgColor").value;
+      const fg = $("fgColor").value;
+
+      // 九点/十二点的 X、Y 间距已经分别定义，方向只影响纸张与预览比例，不能交换间距。
+      if (orientation === "portrait" && type !== "nine" && type !== "twelve") [cols, rows] = [rows, cols];
+
+      return {
+        type, cols, rows, spacing, spacingY, margin, cellSize, dotDiameter, pointDiameter, bg, fg,
+        border: type === "chess" ? $("border").checked : $("circleBorder").checked,
+        circleLayout: $("circleLayout").value,
+        centerMark: $("centerMark").value,
+        numberPoints: $("numberPoints").checked,
+        showSafe: $("showSafe").checked
+      };
+    }
+
+    function pointLayout(cfg) {
+      if (cfg.type === "nine") {
+        // 九点固定为 3×3，并以中心点为原点。
+        // 九点必须等距：横向、纵向、斜向相邻点的中心距均由同一个间距控制。
+        const step = cfg.spacing;
+        const pts = [];
+        for (let y = -1; y <= 1; y++) {
+          for (let x = -1; x <= 1; x++) {
+            pts.push({ x: x * step, y: y * step, n: (y + 1) * 3 + (x + 1) + 1 });
+          }
+        }
+        return { pts, w: 2 * step, h: 2 * step, sx: step, sy: step };
+      }
+
+      if (cfg.type === "twelve") {
+        // 按现场常用流程：第 5 点为中心，1～4 为四角，6～12 为外围扩展点。
+        // 这里的 6～12 只用于生成可打印的位置示意；实际机器人运动顺序以视觉软件/机器人程序为准。
+        const sx = cfg.spacing;
+        const sy = cfg.spacingY || cfg.spacing;
+        const pts = [
+          { x: -sx, y: -sy, n: 1 },
+          { x:  sx, y: -sy, n: 2 },
+          { x:  sx, y:  sy, n: 3 },
+          { x: -sx, y:  sy, n: 4 },
+          { x: 0,   y: 0,   n: 5 },
+          { x: 0,   y: -2 * sy, n: 6 },
+          { x: 2 * sx, y: -sy, n: 7 },
+          { x: 2 * sx, y: 0, n: 8 },
+          { x: 2 * sx, y: sy, n: 9 },
+          { x: 0, y: 2 * sy, n: 10 },
+          { x: -2 * sx, y: sy, n: 11 },
+          { x: -2 * sx, y: 0, n: 12 }
+        ];
+        return { pts, w: 4 * sx, h: 4 * sy, sx, sy };
+      }
+      return null;
+    }
+
+    function activeSize(cfg) {
+      if (cfg.type === "chess") {
+        return { w: cfg.cols * cfg.cellSize, h: cfg.rows * cfg.cellSize };
+      }
+      if (cfg.type === "circle") {
+        return { w: (cfg.cols - 1) * cfg.spacing, h: (cfg.rows - 1) * cfg.spacing };
+      }
+      const layout = pointLayout(cfg);
+      return { w: layout.w, h: layout.h };
+    }
+
+    function featureMm(cfg) {
+      if (cfg.type === "chess") return cfg.cellSize;
+      if (cfg.type === "circle") return cfg.dotDiameter;
+      return cfg.pointDiameter;
+    }
+
+    function recommend() {
+      const cam = getCamera();
+      const type = $("boardType").value;
+      const targetW = cam.fovW * cam.fill;
+      const targetH = cam.fovH * cam.fill;
+      const pixelW = cam.fovW / cam.resW;
+      const pixelH = cam.fovH / cam.resH;
+      const pixelScale = Math.max(pixelW, pixelH);
+      const paper = paperLimits(cam.paper);
+
+      let cols = 12, rows = 9, spacing = 10, spacingY = 10, cellSize = 8, dotDiameter = 4, pointDiameter = 5, margin = 10;
+      const featurePxMap = { good: 20, normal: 28, poor: 36 };
+      const targetFeaturePx = featurePxMap[cam.lighting] || 28;
+      const usableW = Math.min(cam.robotW, paper.w - 2 * margin);
+      const usableH = Math.min(cam.robotH, paper.h - 2 * margin);
+
+      if (type === "chess") {
+        // 目标：根据光照条件选择格子像素尺寸，同时尽量让有效区域占视野比例。
+        const cellTarget = pixelScale * targetFeaturePx;
+        cellSize = Math.max(0.5, Math.round(cellTarget * 10) / 10);
+        cols = Math.max(5, Math.min(30, Math.round(targetW / cellSize)));
+        rows = Math.max(5, Math.min(30, Math.round(targetH / cellSize)));
+        margin = Math.max(5, Math.min(20, Math.round(Math.min(targetW, targetH) * 0.12)));
+        spacing = cellSize;
+      } else if (type === "circle") {
+        // 圆点直径约 18～25 px，间距约为直径 2.5～3.5 倍。
+        dotDiameter = Math.max(0.5, Math.round(pixelScale * targetFeaturePx * 10) / 10);
+        spacing = Math.max(dotDiameter * 2.5, Math.round(pixelScale * targetFeaturePx * 2.8 * 10) / 10);
+        cols = Math.max(4, Math.min(30, Math.round(targetW / spacing) + 1));
+        rows = Math.max(4, Math.min(30, Math.round(targetH / spacing) + 1));
+        margin = Math.max(5, Math.min(20, Math.round(Math.min(targetW, targetH) * 0.12)));
+      } else if (type === "nine") {
+        cols = 3;
+        rows = 3;
+        // 九点必须等距，取工作宽、高中可容纳的较小间距，避免超出机器人工作范围。
+        spacing = Math.max(5, Math.round(Math.min(usableW, usableH) * 0.4 * 10) / 10);
+        spacingY = spacing;
+        pointDiameter = Math.max(1, Math.round(pixelScale * targetFeaturePx * 10) / 10);
+        margin = Math.max(8, Math.round(spacing * 0.45));
+      } else if (type === "twelve") {
+        cols = 5;
+        rows = 5;
+        // 十二点：中心 5 点，四角 1～4，外围 6～12；外围跨度约为工作范围的 80%。
+        spacing = Math.max(5, Math.round(usableW * 0.2 * 10) / 10);
+        spacingY = Math.max(5, Math.round(usableH * 0.2 * 10) / 10);
+        pointDiameter = Math.max(1, Math.round(pixelScale * targetFeaturePx * 10) / 10);
+        margin = Math.max(8, Math.round(Math.max(spacing, spacingY) * 0.45));
+      }
+
+      $("cols").value = cols;
+      $("rows").value = rows;
+      $("spacing").value = spacing;
+      $("spacingY").value = type === "nine" ? spacing : spacingY;
+      $("margin").value = margin;
+      $("cellSize").value = cellSize;
+      $("dotDiameter").value = dotDiameter;
+      $("pointDiameter").value = pointDiameter;
+
+      return { targetW, targetH, pixelScale };
+    }
+
+    function setStatus(level, html) {
+      const box = $("statusBox");
+      box.className = `status-box status-${level}`;
+      box.innerHTML = html;
+    }
+
+    function updateCalc(cam, cfg, active) {
+      const pixelW = cam.fovW / cam.resW;
+      const pixelH = cam.fovH / cam.resH;
+      const feature = featureMm(cfg);
+      const featurePx = feature / Math.max(pixelW, pixelH);
+      const boardW = active.w + cfg.margin * 2;
+      const boardH = active.h + cfg.margin * 2;
+      const overW = boardW > cam.fovW;
+      const overH = boardH > cam.fovH;
+
+      const fillW = active.w / cam.fovW * 100;
+      const fillH = active.h / cam.fovH * 100;
+      const paper = paperLimits(cam.paper);
+      const paperWarn = boardW > paper.w || boardH > paper.h;
+      const robotWarn = active.w > cam.robotW || active.h > cam.robotH;
+
+      const calc = `
+        <div class="calc-line"><span>横向像素当量</span><span>${fmt(pixelW, 4)} mm/px</span></div>
+        <div class="calc-line"><span>纵向像素当量</span><span>${fmt(pixelH, 4)} mm/px</span></div>
+        <div class="calc-line"><span>${cfg.type === "nine" ? "九点等距" : "横向点间距"}</span><span>${fmt(cfg.spacing, 2)} mm</span></div>
+        ${cfg.type === "nine" ? "" : `<div class="calc-line"><span>纵向点间距</span><span>${fmt(cfg.spacingY, 2)} mm</span></div>`}
+        <div class="calc-line"><span>特征预计像素</span><span>${fmt(featurePx, 1)} px</span></div>
+        <div class="calc-line"><span>有效区域占视野</span><span>${fmt(fillW, 1)}% × ${fmt(fillH, 1)}%</span></div>
+        <div class="calc-line"><span>机器人工作范围</span><span>${fmt(cam.robotW, 1)} × ${fmt(cam.robotH, 1)} mm</span></div>
+        <div class="calc-line"><span>工作距离</span><span>${fmt(cam.workDistance, 1)} mm</span></div>
+        <div class="calc-line"><span>最大旋转角度</span><span>±${fmt(cam.maxAngle, 0)}°</span></div>
+        <div class="calc-line"><span>纸张可打印范围</span><span>${paper.name} ≈ ${paper.w} × ${paper.h} mm</span></div>
+        <div class="calc-line"><span>含边距总尺寸</span><span>${fmt(boardW, 2)} × ${fmt(boardH, 2)} mm</span></div>
+      `;
+      $("calcBox").innerHTML = calc;
+
+      const warnings = [];
+      if (overW || overH) {
+        warnings.push(`标定板含边距已超出视野：${overW ? "宽度" : ""}${overW && overH ? "、" : ""}${overH ? "高度" : ""}。请减小间距、边距或行列数。`);
+      }
+      if (featurePx < 8) {
+        warnings.push(`最小特征约 ${fmt(featurePx, 1)} px，识别可能不稳定。建议增大格子/圆点/点位尺寸，或提高相机分辨率。`);
+      } else if (featurePx < 12) {
+        warnings.push(`最小特征约 ${fmt(featurePx, 1)} px，可用但余量偏小；正式标定建议尽量达到 12 px 以上。`);
+      }
+      if (cfg.type === "chess" && featurePx > 40) {
+        warnings.push(`格子约 ${fmt(featurePx, 1)} px，尺寸偏大，会减少画面内角点数量；可适当增加行列数。`);
+      }
+      if ((cfg.type === "nine" || cfg.type === "twelve") && fillW > 85) {
+        warnings.push("机器人标定区域占视野过大，边缘畸变可能影响点位稳定性；建议保留一定余量。");
+      }
+      if (paperWarn) {
+        warnings.push(`标定板含边距约 ${fmt(boardW, 1)} × ${fmt(boardH, 1)} mm，超过 ${paper.name} 可打印范围。需要分块拼接、改用更大纸张，或缩小机器人标定区域。`);
+      }
+      if (robotWarn) {
+        warnings.push("当前生成的有效标定区域超过机器人工作范围，请检查点间距或行列数。");
+      }
+      if (cam.maxAngle >= 180 && cfg.type === "nine") {
+        warnings.push("最大旋转角度达到 ±180°，九点主要用于平移映射；若需要稳定处理旋转，建议使用十二点或多角度标定。");
+      }
+      if (cfg.type === "twelve" && (cfg.spacing !== cfg.spacingY)) {
+        warnings.push("十二点当前横向、纵向间距不同，适合矩形工作范围；若视觉软件要求等距阵列，请把横向和纵向间距改成相同值。");
+      }
+
+      if (warnings.length === 0) {
+        setStatus("good", "当前尺寸基本合理：特征像素、视野占用和板体范围均在可接受范围内。");
+      } else if (featurePx < 8 || overW || overH) {
+        setStatus("bad", warnings.join("<br>"));
+      } else {
+        setStatus("warn", warnings.join("<br>"));
+      }
+
+      $("infoPixelScale").textContent = `${fmt(Math.max(pixelW, pixelH), 4)} mm/px`;
+      $("infoFeaturePx").textContent = `${fmt(featurePx, 1)} px`;
+    }
+
+    function renderPoints(cfg, m, activePxW, activePxH) {
+      let content = "";
+      const r = mmToPx(cfg.pointDiameter / 2);
+      const layout = pointLayout(cfg);
+      const cx = m + activePxW / 2;
+      const cy = m + activePxH / 2;
+
+      layout.pts.forEach(p => {
+        const x = cx + mmToPx(p.x);
+        const y = cy + mmToPx(p.y);
+        if (cfg.centerMark === "cross") {
+          const len = r * 1.6;
+          content += `<line x1="${x - len}" y1="${y}" x2="${x + len}" y2="${y}" stroke="${cfg.fg}" stroke-width="${mmToPx(0.25)}"/>`;
+          content += `<line x1="${x}" y1="${y - len}" x2="${x}" y2="${y + len}" stroke="${cfg.fg}" stroke-width="${mmToPx(0.25)}"/>`;
+        } else if (cfg.centerMark === "ring") {
+          content += `<circle cx="${x}" cy="${y}" r="${r * 1.45}" fill="none" stroke="${cfg.fg}" stroke-width="${mmToPx(0.25)}"/>`;
+        }
+        content += `<circle cx="${x}" cy="${y}" r="${r}" fill="${cfg.fg}"/>`;
+        if (cfg.numberPoints) {
+          const fontSize = Math.max(mmToPx(2.5), r * 1.4);
+          content += `<text x="${x + r * 1.8}" y="${y - r * 1.2}" font-size="${fontSize}" fill="${cfg.fg}" font-family="Consolas, Arial">${p.n}</text>`;
+        }
+      });
+
+      if (cfg.showSafe) {
+        const sx = m + activePxW + mmToPx(cfg.margin * 0.35);
+        const sy = m;
+        content += `<rect x="${sx}" y="${sy}" width="${mmToPx(8)}" height="${mmToPx(8)}" fill="none" stroke="${cfg.fg}" stroke-width="${mmToPx(0.3)}" stroke-dasharray="${mmToPx(1.5)} ${mmToPx(1.2)}"/>`;
+        content += `<text x="${sx + mmToPx(10)}" y="${sy + mmToPx(5.5)}" font-size="${mmToPx(3)}" fill="${cfg.fg}" font-family="Microsoft YaHei, Arial">安全点</text>`;
+      }
+
+      return content;
+    }
+
+    function render() {
+      const cam = getCamera();
+      const cfg = getConfig();
+      const active = activeSize(cfg);
+      const boardW = active.w + cfg.margin * 2;
+      const boardH = active.h + cfg.margin * 2;
+
+      $("infoWidth").textContent = `${fmt(boardW, 2)} mm`;
+      $("infoHeight").textContent = `${fmt(boardH, 2)} mm`;
+      $("infoActive").textContent = `${fmt(active.w, 2)} × ${fmt(active.h, 2)} mm`;
+
+      let countText = "";
+      if (cfg.type === "chess") countText = `${cfg.cols} × ${cfg.rows} 格`;
+      else if (cfg.type === "circle") countText = `${cfg.cols} × ${cfg.rows} 点`;
+      else if (cfg.type === "nine") countText = "9 点";
+      else countText = "12 点";
+      $("infoCount").textContent = countText;
+
+      updateCalc(cam, cfg, active);
+
+      const pxW = mmToPx(boardW);
+      const pxH = mmToPx(boardH);
+      const m = mmToPx(cfg.margin);
+      const activePxW = mmToPx(active.w);
+      const activePxH = mmToPx(active.h);
+
+      svg.setAttribute("width", pxW);
+      svg.setAttribute("height", pxH);
+      svg.setAttribute("viewBox", `0 0 ${pxW} ${pxH}`);
+      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+      let content = `<rect x="0" y="0" width="${pxW}" height="${pxH}" fill="${cfg.bg}"/>`;
+
+      if (cfg.border && cfg.type !== "nine" && cfg.type !== "twelve") {
+        content += `<rect x="${m}" y="${m}" width="${activePxW}" height="${activePxH}" fill="none" stroke="${cfg.fg}" stroke-width="${mmToPx(0.25)}"/>`;
+      }
+
+      if (cfg.type === "chess") {
+        const cell = mmToPx(cfg.cellSize);
+        for (let y = 0; y < cfg.rows; y++) {
+          for (let x = 0; x < cfg.cols; x++) {
+            if ((x + y) % 2 === 0) {
+              content += `<rect x="${m + x * cell}" y="${m + y * cell}" width="${cell}" height="${cell}" fill="${cfg.fg}"/>`;
+            }
+          }
+        }
+      } else if (cfg.type === "circle") {
+        const r = mmToPx(cfg.dotDiameter / 2);
+        const step = mmToPx(cfg.spacing);
+        for (let y = 0; y < cfg.rows; y++) {
+          const offset = cfg.circleLayout === "staggered" && y % 2 === 1 ? step / 2 : 0;
+          for (let x = 0; x < cfg.cols; x++) {
+            const cx = m + x * step + offset;
+            const cy = m + y * step;
+            if (cx + r <= m + activePxW + 0.01) {
+              content += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${cfg.fg}"/>`;
+            }
+          }
+        }
+      } else {
+        content += renderPoints(cfg, m, activePxW, activePxH);
+      }
+
+      svg.innerHTML = content;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportSvg() {
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const xml = new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${xml}`], {
+        type: "image/svg+xml;charset=utf-8"
+      });
+      downloadBlob(blob, "calibration-board.svg");
+    }
+
+    function exportPng() {
+      const clone = svg.cloneNode(true);
+      const xml = new XMLSerializer().serializeToString(clone);
+      const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      const scale = parseFloat($("pngScale").value);
+
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(img.width * scale);
+        canvas.height = Math.ceil(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = $("bgColor").value;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(blob => downloadBlob(blob, "calibration-board.png"), "image/png");
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        alert("PNG 导出失败，请改用 SVG 导出。");
+      };
+
+      img.src = url;
+    }
+
+    function toggleSections() {
+      const type = $("boardType").value;
+      $("chessSection").style.display = type === "chess" ? "block" : "none";
+      $("circleSection").style.display = type === "circle" ? "block" : "none";
+      $("pointSection").style.display = (type === "nine" || type === "twelve") ? "block" : "none";
+      $("arraySection").style.display = type === "chess" || type === "circle" ? "block" : "none";
+
+      // 九点只允许一个等距参数，避免横向、纵向输入不一致。
+      const isNine = type === "nine";
+      $("spacingYRow").style.display = isNine ? "none" : "grid";
+      $("spacingLabel").textContent = isNine ? "点间距" : "横向间距";
+      $("spacingHint").textContent = isNine
+        ? "九点强制横纵等距：相邻点的水平、垂直中心距相同。"
+        : "点间距是相邻两个标定点中心之间的距离；棋盘格中对应格子边长，圆点阵列中对应相邻圆心距离。十二点可分别设置横向、纵向间距。";
+      if (isNine) $("spacingY").value = $("spacing").value;
+    }
+
+    $("boardType").addEventListener("change", () => {
+      toggleSections();
+      recommend();
+      render();
+    });
+
+    $("orientation").addEventListener("change", () => {
+      // 九点/十二点的 X、Y 间距独立，切换纵向时只调整纸张方向和预览，不交换间距。
+      if ($("boardType").value === "nine" || $("boardType").value === "twelve") {
+        render();
+      } else {
+        recommend();
+        render();
+      }
+    });
+
+    ["fovW", "fovH", "resW", "resH", "workDistance", "robotW", "robotH", "maxAngle", "paperSize", "lighting", "fillRatio", "cols", "rows", "spacing", "spacingY", "margin", "cellSize", "dotDiameter", "pointDiameter", "orientation", "circleLayout", "centerMark", "bgColor", "fgColor", "border", "circleBorder", "numberPoints", "showSafe"].forEach(id => {
+      $(id).addEventListener("input", () => {
+        if ($("boardType").value === "nine" && id === "spacing") $("spacingY").value = $("spacing").value;
+        render();
+      });
+      $(id).addEventListener("change", () => {
+        if ($("boardType").value === "nine" && id === "spacing") $("spacingY").value = $("spacing").value;
+        render();
+      });
+    });
+
+    $("autoBtn").addEventListener("click", () => {
+      recommend();
+      render();
+    });
+
+    $("applyBtn").addEventListener("click", () => {
+      recommend();
+      render();
+    });
+
+    $("generateBtn").addEventListener("click", render);
+    $("svgBtn").addEventListener("click", exportSvg);
+    $("pngBtn").addEventListener("click", exportPng);
+    $("printBtn").addEventListener("click", () => window.print());
+
+    toggleSections();
+    recommend();
+    render();
+  })();
+  </script></section>
+<section class="page" id="page-points">
+  <div class="top">
+    <div>
+      <h1>机器人点位生成</h1>
+      <p>按九点或十二点流程生成点位、安全点和运动顺序，可复制到机器人程序或导出 CSV。</p>
+    </div>
+    <div id="pointClock" style="font-family:Consolas,monospace"></div>
+  </div>
+  <div class="wrap">
+    <div class="point-layout">
+      <div class="panel point-controls">
+        <div class="section-title">点位方式</div>
+        <label class="field"><span>标定方式</span>
+          <select id="pointMode">
+            <option value="nine">九点标定</option>
+            <option value="twelve">十二点标定</option>
+          </select>
+        </label>
+        <label class="field"><span>机器人品牌/程序格式</span>
+          <select id="pointBrand">
+            <option value="ABB">ABB RAPID</option>
+            <option value="KUKA">库卡 KRL</option>
+            <option value="FANUC">FANUC TP</option>
+            <option value="CSV">CSV 坐标表</option>
+          </select>
+        </label>
+        <div class="grid2">
+          <label class="field"><span>中心 X（mm）</span><input id="pointCenterX" type="number" value="0" step="0.1"></label>
+          <label class="field"><span>中心 Y（mm）</span><input id="pointCenterY" type="number" value="0" step="0.1"></label>
+          <label class="field"><span>横向间距（mm）</span><input id="pointDx" type="number" value="80" step="0.1"></label>
+          <label class="field"><span>纵向间距（mm）</span><input id="pointDy" type="number" value="80" step="0.1"></label>
+          <label class="field"><span>Z 高度（mm）</span><input id="pointZ" type="number" value="0" step="0.1"></label>
+          <label class="field"><span>姿态 Rz（°）</span><input id="pointRz" type="number" value="0" step="0.1"></label>
+          <label class="field"><span>安全点 X（mm）</span><input id="safeX" type="number" value="0" step="0.1"></label>
+          <label class="field"><span>安全点 Y（mm）</span><input id="safeY" type="number" value="0" step="0.1"></label>
+          <label class="field"><span>安全点 Z（mm）</span><input id="safeZ" type="number" value="100" step="0.1"></label>
+          <label class="field"><span>安全点 Rz（°）</span><input id="safeRz" type="number" value="0" step="0.1"></label>
+        </div>
+        <div class="btn-row">
+          <button class="primary" id="generatePointsBtn">生成点位</button>
+          <button id="copyPointsBtn">复制程序</button>
+          <button id="exportPointsCsvBtn">导出 CSV</button>
+          <button id="printPointsBtn">打印/PDF</button>
+        </div>
+        <p class="hint">十二点当前按“第 5 点为中心，1～4 为四角，6～12 为外围扩展”的布局生成。实际运动顺序、安全高度和视觉软件要求以现场流程为准。</p>
+      </div>
+      <div class="panel point-preview">
+        <div class="section-title">点位坐标表</div>
+        <div class="table-wrap">
+          <table id="pointTable">
+            <thead><tr><th>序号</th><th>点位名称</th><th>X</th><th>Y</th><th>Z</th><th>Rz</th><th>说明</th></tr></thead>
+            <tbody id="pointTbody"></tbody>
+          </table>
+        </div>
+        <div class="section-title" style="margin-top:18px">程序片段</div>
+        <textarea id="pointCode" readonly rows="14"></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="page" id="page-convert">
+<div class="conv-wrap">
+  <div class="conv-header"><h1>工控进制转换</h1><p>支持十进制、十六进制、二进制、ASCII 文本和字节序转换；适合 PLC 寄存器、通信报文和地址计算。</p></div>
+  <div class="conv-grid">
+    <div class="conv-card">
+      <h2>数值转换</h2>
+      <div class="conv-row"><label>输入内容</label><textarea id="convInput" rows="4" placeholder="例如：65535、0xFFFF、1111111111111111 或 ABC"></textarea></div>
+      <div class="conv-row"><label>输入格式</label><select id="convInputType"><option value="auto">自动识别</option><option value="dec">十进制</option><option value="hex">十六进制</option><option value="bin">二进制</option><option value="ascii">ASCII 文本</option></select></div>
+      <div class="conv-actions"><button class="primary" id="convRun">转换</button><button id="convSwap">交换输入输出</button><button id="convClear">清空</button></div>
+      <div class="conv-result">
+        <div><span>十进制 DEC</span><code id="outDec"></code></div>
+        <div><span>十六进制 HEX</span><code id="outHex"></code></div>
+        <div><span>二进制 BIN</span><code id="outBin"></code></div>
+        <div><span>ASCII</span><code id="outAscii"></code></div>
+      </div>
+    </div>
+    <div class="conv-card">
+      <h2>字节 / 寄存器</h2>
+      <div class="conv-row"><label>十进制数值</label><input id="byteValue" type="number" value="65535"></div>
+      <div class="conv-row"><label>数据长度</label><select id="byteLength"><option value="2">16 位 / 2 字节</option><option value="4">32 位 / 4 字节</option><option value="8">64 位 / 8 字节</option></select></div>
+      <div class="conv-row"><label>字节序</label><select id="byteOrder"><option value="big">大端 ABCD（高字节在前）</option><option value="little">小端 DCBA（低字节在前）</option><option value="wordswap">字交换 CDAB</option></select></div>
+      <div class="conv-result">
+        <div><span>HEX 字节流</span><code id="outBytes"></code></div>
+        <div><span>寄存器字</span><code id="outWords"></code></div>
+        <div><span>有符号</span><code id="outSigned"></code></div>
+      </div>
+      <p class="hint">寄存器字按 16 位拆分；不同 PLC 的高低字顺序可能不同，现场以实际通信协议为准。</p>
+    </div>
+  </div>
+</div>
+</section>
+<section class="page" id="page-material">
+<div class="material-app">
+<style>
+.material-app{--bg:#f4f7fb;--card:#fff;--line:#d8e1ec;--text:#172033;--muted:#667085;--blue:#2563eb;--blue-soft:#eaf2ff;--green:#16a34a;--red:#dc2626;--orange:#ea580c;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei",Arial,sans-serif;font-size:14px;min-height:calc(100vh - 62px)}
+.material-app *{box-sizing:border-box}
+.material-app .m-header{background:#101828;color:#fff;padding:22px 28px}
+.material-app .m-header h1{margin:0 0 8px;font-size:24px}
+.material-app .m-header p{margin:0;color:#cbd5e1;line-height:1.6}
+.material-app main{max-width:1760px;margin:18px auto 40px;padding:0 18px}
+.material-app .m-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 8px 24px rgba(16,24,40,.05)}
+.material-app .meta-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.material-app .field{display:flex;flex-direction:column;gap:6px}
+.material-app .field label{color:var(--muted);font-size:13px}
+.material-app input,.material-app select,.material-app textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px 10px;font:inherit;background:#fff;color:var(--text)}
+.material-app input:focus,.material-app select:focus,.material-app textarea:focus{outline:2px solid rgba(37,99,235,.18);border-color:var(--blue)}
+.material-app .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.material-app button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}
+.material-app .primary{background:var(--blue);color:#fff}.material-app .success{background:var(--green);color:#fff}
+.material-app .warning{background:var(--orange);color:#fff}.material-app .danger{background:var(--red);color:#fff}
+.material-app .secondary{background:#e8edf5;color:#344054}.material-app .ghost{background:#fff;border:1px solid var(--line);color:#344054}
+.material-app .spacer{flex:1}
+.material-app .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.material-app .group-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 9px}
+.material-app .group-title h3{margin:0;font-size:17px;color:#101828}
+.material-app .group-title .count{color:var(--muted);font-size:13px;font-weight:700}
+.material-app table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:1280px;background:#fff}
+.material-app th,.material-app td{border-bottom:1px solid #e4eaf2;border-right:1px solid #e4eaf2;padding:7px 8px;text-align:left;vertical-align:middle;overflow:hidden}
+.material-app th{background:#eaf0f8;color:#344054;font-weight:800;white-space:normal;word-break:break-all;position:sticky;top:0;z-index:1}
+.material-app tbody tr:hover{background:#f8fbff}
+.material-app td input,.material-app td select{padding:7px 8px;border-radius:7px;min-width:0;width:100%;height:36px}
+.material-app td input[type="text"],.material-app td input:not([type]),.material-app td select{text-overflow:ellipsis}
+.material-app td.remark-cell input{height:42px}
+.material-app .num{text-align:right;font-variant-numeric:tabular-nums}
+.material-app .row-del{background:#fff;color:var(--red);border:1px solid #fecaca;padding:6px 9px;border-radius:8px}
+.material-app .usage-edit{background:#fff;color:var(--blue);border:1px solid #bfdbfe;padding:6px 8px;border-radius:8px;font-size:12px;white-space:nowrap}
+.material-app .usage-cell{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.material-app .usage-cell input{width:100%}
+.material-app .group-block{break-inside:avoid-page}
+.material-app .summary{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+.material-app .stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdff}
+.material-app .stat .label{color:var(--muted);font-size:13px;margin-bottom:7px}
+.material-app .stat .value{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.material-app .category-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.material-app .cat-box{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fbfdff}
+.material-app .cat-box b{display:block;margin-bottom:5px}.material-app .cat-box span{color:var(--muted);font-size:13px}
+.material-app .hint{color:var(--muted);line-height:1.7;margin:10px 0 0}
+.material-app .modal-mask{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:200;align-items:center;justify-content:center;padding:20px}
+.material-app .modal-mask.show{display:flex}
+.material-app .modal{width:min(460px,100%);background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.material-app .modal h3{margin:0 0 14px}.material-app .modal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+@media(max-width:1100px){.material-app .meta-grid{grid-template-columns:repeat(3,1fr)}.material-app .summary{grid-template-columns:repeat(2,1fr)}.material-app .category-summary{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.material-app .meta-grid,.material-app .summary,.material-app .category-summary{grid-template-columns:1fr}}
+.wiring-app{max-width:1500px;margin:0 auto;padding:24px}
+.w-header{margin-bottom:18px}.w-header h1{font-size:30px;margin:0 0 8px}.w-header p{color:var(--muted);line-height:1.7;margin:0;max-width:980px}
+.w-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 8px 24px rgba(15,23,42,.05)}
+.w-card .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.w-card .toolbar .spacer{flex:1}
+.w-card button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer}
+.w-card button.primary{background:#2563eb;border-color:#2563eb;color:#fff}.w-card button.success{background:#16a34a;border-color:#16a34a;color:#fff}.w-card button.warning{background:#d97706;border-color:#d97706;color:#fff}.w-card button.danger{background:#dc2626;border-color:#dc2626;color:#fff}.w-card button.ghost{background:#f8fafc}
+.w-card input,.w-card select,.w-card textarea{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px 10px;font-size:15px;background:#fff;color:#0f172a}
+.w-card input:focus,.w-card select:focus,.w-card textarea:focus{outline:2px solid #bfdbfe;border-color:#2563eb}
+.w-card .hint{color:var(--muted);line-height:1.7;margin:8px 0 0;font-size:14px}
+.w-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.w-stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdff}.w-stat .label{color:var(--muted);font-size:13px;margin-bottom:7px}.w-stat .value{font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
+.w-group{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px;background:#fff;break-inside:avoid-page}
+.w-group-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:12px}.w-group-head h3{margin:0 0 6px;font-size:19px}.w-group-head p{margin:0;color:var(--muted);line-height:1.6;font-size:14px}.w-actions{display:flex;gap:8px;flex-shrink:0}.w-actions button{padding:7px 10px;font-size:13px}
+.w-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}.w-table-wrap table{width:100%;border-collapse:collapse;min-width:980px}.w-table-wrap th{background:#f1f5f9;color:#334155;text-align:left;font-size:14px;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}.w-table-wrap td{border-bottom:1px solid #e2e8f0;padding:7px;vertical-align:middle}.w-table-wrap tr:last-child td{border-bottom:0}.w-table-wrap td.num{text-align:center;color:#64748b;font-variant-numeric:tabular-nums}.w-table-wrap input{min-width:90px;padding:8px 9px;font-size:14px}
+.w-empty{border:1px dashed #cbd5e1;border-radius:14px;padding:34px;text-align:center;color:#64748b;background:#f8fafc}
+#wiringCableModal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;align-items:center;justify-content:center;padding:20px}
+#wiringCableModal.show{display:flex}
+#wiringCableModal .modal{display:block!important;width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);position:relative;z-index:10000}
+#wiringCableModal h3{margin:0 0 14px}
+#wiringCableModal .field{margin-bottom:12px}
+#wiringCableModal label{display:block;font-weight:700;margin-bottom:6px;color:#334155}
+#wiringCableModal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+#wiringCableModal button{border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;border:1px solid #cbd5e1;background:#fff}
+#wiringCableModal .primary{background:#2563eb;border-color:#2563eb;color:#fff}
+@media(max-width:900px){.w-summary{grid-template-columns:1fr}.w-group-head{flex-direction:column}.w-actions{width:100%}}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+.wiring-app{padding:0;background:#fff;font-size:10px}.w-header{margin-bottom:8px}.w-header h1{font-size:18px}.w-header p{font-size:10px}.w-card{box-shadow:none;border:0;padding:0;margin:0 0 8px}.no-print,.w-modal-mask,.w-actions{display:none!important}.w-summary{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.w-stat{padding:7px}.w-stat .value{font-size:14px}.w-group{padding:8px;margin-bottom:8px;break-inside:auto}.w-group-head{margin-bottom:6px}.w-group-head h3{font-size:13px}.w-group-head p{font-size:10px}.w-table-wrap{overflow:visible;border:0}.w-table-wrap table{min-width:0;font-size:9px;table-layout:fixed}.w-table-wrap th,.w-table-wrap td{padding:3px 4px;word-break:break-word}.w-table-wrap input{height:25px;padding:2px 4px;font-size:9px;border-color:#999}.w-table-wrap thead{display:table-header-group}.w-table-wrap tr{break-inside:avoid}.w-table-wrap th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.material-app{background:#fff;font-size:10px}.material-app .m-header{background:#fff;color:#000;border-bottom:2px solid #000;padding:8px 0 10px}.material-app .m-header h1{font-size:18px;margin-bottom:4px}.material-app .m-header p{color:#333;font-size:10px}
+.material-app .no-print,.material-app .toolbar,.material-app .row-del,.material-app .modal-mask{display:none!important}
+.material-app main{max-width:none;margin:0;padding:0}.material-app .m-card{box-shadow:none;border:0;padding:0;margin:0 0 8px}
+.material-app .meta-grid{grid-template-columns:repeat(5,1fr);gap:6px}.material-app .field label{font-size:10px}.material-app .field input{height:28px;padding:4px 6px;font-size:10px}
+.material-app table{min-width:0;width:100%;font-size:9px;table-layout:fixed}.material-app th,.material-app td{padding:3px 4px;word-break:break-word;overflow:visible}
+.material-app td input,.material-app td select{height:25px;padding:2px 4px;font-size:9px;border-color:#999}
+.material-app td.remark-cell input{height:30px}
+.material-app thead{display:table-header-group}.material-app tr,.material-app .cat-box,.material-app .stat{break-inside:avoid}
+.material-app .group-block{break-inside:auto}.material-app .table-wrap{overflow:visible;border:0;border-radius:0;margin-bottom:8px}.material-app .group-title{margin:10px 0 5px;break-after:avoid}.material-app .group-title h3{font-size:13px}.material-app .summary{grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}.material-app .stat{padding:7px}.material-app .stat .value{font-size:14px}.material-app .category-summary{gap:6px;margin-bottom:8px}.material-app .cat-box{padding:7px}
+.material-app .usage-edit{display:none}
+.material-app th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<header class="m-header">
+  <h1>自动化架设耗材评估表</h1>
+  <p>支持大类/小类下拉、自定义类别、用途绑定、按类别分表统计、数量统计、本地保存、CSV 导入导出和横向打印。</p>
+</header>
+<main>
+  <section class="m-card">
+    <div class="meta-grid">
+      <div class="field"><label>项目名称</label><input id="materialProjectName" placeholder="例如：双工位自动取料工作站"></div>
+      <div class="field"><label>设备/工位</label><input id="materialStationName" placeholder="例如：机器人取料工位"></div>
+      <div class="field"><label>评估人</label><input id="materialOwnerName" placeholder="填写评估人"></div>
+      <div class="field"><label>评估日期</label><input id="materialEvalDate" type="date"></div>
+      <div class="field" style="grid-column:span 2"><label>项目备注</label><input id="materialProjectRemark" placeholder="项目总体说明"></div>
+    </div>
+  </section>
+  <section class="m-card no-print">
+    <div class="toolbar">
+      <button class="primary" id="materialAddRowBtn">＋ 新增物料</button>
+      <button class="secondary" id="materialAddCategoryBtn">＋ 新增类别</button>
+      <button class="success" id="materialExportCsvBtn">导出 CSV</button>
+      <button class="secondary" id="materialImportCsvBtn">导入 CSV</button>
+      <input type="file" id="materialImportFile" accept=".csv,text/csv" hidden>
+      <button class="warning" id="materialSaveBtn">保存</button>
+      <button class="secondary" id="materialLoadBtn">读取保存</button>
+      <button class="ghost" id="materialPrintBtn">打印 / PDF</button>
+      <button class="danger" id="materialClearBtn">清空明细</button>
+      <span class="spacer"></span>
+      <input id="materialSearchInput" placeholder="搜索料号、名称、品牌、备注" style="max-width:280px">
+    </div>
+    <p class="hint">类别选择“电动类/气动类”后，小类会自动联动；如果列表里没有，可点“新增类别”。新增类别、用途和物料会保存在当前浏览器；换电脑时使用主页右上角“导出本地数据 / 导入本地数据”迁移全部模块。</p>
+  </section>
+  <section class="m-card">
+    <div class="summary">
+      <div class="stat"><div class="label">物料行数</div><div class="value" id="materialRowCount">0</div></div>
+      <div class="stat"><div class="label">数量合计</div><div class="value" id="materialQtyTotal">0</div></div>
+    </div>
+    <div class="category-summary" id="materialCategorySummary"></div>
+    <div id="materialGroupTables"></div>
+  </section>
+</main>
+<div class="modal-mask" id="materialCategoryModal">
+  <div class="modal">
+    <h3>新增类别</h3>
+    <div class="field"><label>大类</label><select id="materialNewCategoryMajor"></select></div>
+    <div class="field" style="margin-top:12px"><label>新增大类名称（填写后会创建新的大类）</label><input id="materialNewMajorName" placeholder="例如：机械类、电气类、辅助耗材"></div>
+    <div class="field" style="margin-top:12px"><label>新增小类名称</label><input id="materialNewMinorName" placeholder="例如：红线、气管、吸盘"></div>
+    <div class="field" style="margin-top:12px"><label>用途（保存后，选择该小类会自动带出）</label><textarea id="materialNewUsage" rows="3" placeholder="例如：接线用，24V 电源线"></textarea></div>
+    <div class="actions"><button class="ghost" id="materialCancelCategoryBtn">取消</button><button class="primary" id="materialConfirmCategoryBtn">保存类别</button></div>
+  </div>
+</div>
+<div class="modal-mask" id="materialUsageModal">
+  <div class="modal">
+    <h3>编辑小类用途</h3>
+    <div class="field"><label>大类</label><input id="materialUsageMajor" readonly></div>
+    <div class="field" style="margin-top:12px"><label>小类</label><input id="materialUsageMinor" readonly></div>
+    <div class="field" style="margin-top:12px"><label>绑定用途</label><textarea id="materialUsageText" rows="4" placeholder="例如：接线用，24V 电源线"></textarea></div>
+    <div class="actions"><button class="ghost" id="materialCancelUsageBtn">取消</button><button class="primary" id="materialSaveUsageBtn">保存绑定</button></div>
+  </div>
+</div>
+</div>
+</section>
+<section class="page" id="page-wiring"><div class="wiring-app">
+<header class="w-header">
+  <h1>接线记录</h1>
+  <p>先建立线缆名称和类型，系统自动拆分芯线；每根芯线单独记录用途、起止设备、端子和备注。数据保存在当前浏览器，迁移请使用主页右上角“导出本地数据 / 导入本地数据”。</p>
+</header>
+<main>
+  <section class="w-card no-print">
+    <div class="toolbar">
+      <button class="primary" id="wiringAddCableBtn">＋ 新增线缆</button>
+      <button class="success" id="wiringExportCsvBtn">导出 CSV</button>
+      <button class="secondary" id="wiringImportCsvBtn">导入 CSV</button>
+      <input type="file" id="wiringImportFile" accept=".csv,text/csv" hidden>
+      <button class="warning" id="wiringSaveBtn">保存</button>
+      <button class="secondary" id="wiringLoadBtn">读取保存</button>
+      <button class="ghost" id="wiringPrintBtn">打印 / PDF</button>
+      <button class="danger" id="wiringClearBtn">清空全部</button>
+      <span class="spacer"></span>
+      <input id="wiringSearchInput" placeholder="搜索线缆名称、芯号、用途、设备、端子" style="max-width:330px">
+    </div>
+    <p class="hint">“8 芯有编号、16 芯有编号、2 芯有编号”会按 1～N 自动拆芯；“红蓝线无编号”拆为红、蓝；“8 芯彩色线”拆为 1～8 并可填写颜色。修改芯数后会保留已填写的同芯号内容。</p>
+  </section>
+  <section class="w-card">
+    <div class="summary">
+      <div class="stat"><div class="label">线缆数量</div><div class="value" id="wiringCableCount">0</div></div>
+      <div class="stat"><div class="label">芯线总数</div><div class="value" id="wiringCoreCount">0</div></div>
+      <div class="stat"><div class="label">已填写用途</div><div class="value" id="wiringUsedCount">0</div></div>
+    </div>
+    <div id="wiringGroups"></div>
+  </section>
+</main>
+<div id="wiringCableModal">
+  <div class="modal">
+    <h3 id="wiringModalTitle">新增线缆</h3>
+    <div class="field"><label>线缆名称</label><input id="wiringCableName" placeholder="例如：三色灯、镭雕机、机器人 1—机器人 2 连机线"></div>
+    <div class="field" style="margin-top:12px"><label>线缆类型</label><select id="wiringCableType"></select></div>
+    <div class="field" style="margin-top:12px"><label>起点设备</label><input id="wiringFromDevice" placeholder="例如：机器人 1 控制柜"></div>
+    <div class="field" style="margin-top:12px"><label>终点设备</label><input id="wiringToDevice" placeholder="例如：机器人 2 控制柜"></div>
+    <div class="field" style="margin-top:12px"><label>备注</label><textarea id="wiringCableRemark" rows="2" placeholder="线缆规格、长度、颜色约定等"></textarea></div>
+    <div class="actions"><button class="ghost" id="wiringCancelCableBtn">取消</button><button class="primary" id="wiringConfirmCableBtn">保存线缆</button></div>
+  </div>
+</div>
+</div>
+</section>
+<script>
+(function(){
+  const STORAGE_KEY='industrial_wiring_records_v1';
+  const $=id=>document.getElementById(id);
+  const CABLE_TYPES=[
+    {value:'8芯有编号',cores:8,mode:'number'},
+    {value:'16芯有编号',cores:16,mode:'number'},
+    {value:'2芯有编号',cores:2,mode:'number'},
+    {value:'红蓝线无编号',cores:2,mode:'redblue'},
+    {value:'8芯彩色线',cores:8,mode:'color'}
+  ];
+  const typeMap=Object.fromEntries(CABLE_TYPES.map(t=>[t.value,t]));
+  let cables=[];
+  let editingId=null;
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+  function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+  function defaultCoreLabel(type,index){
+    const t=typeMap[type]||CABLE_TYPES[0];
+    if(t.mode==='redblue')return index===0?'红':'蓝';
+    return String(index+1);
+  }
+  function makeCores(type,oldCores){
+    const t=typeMap[type]||CABLE_TYPES[0];
+    const old=Array.isArray(oldCores)?oldCores:[];
+    return Array.from({length:t.cores},(_,i)=>{
+      const prev=old.find(c=>String(c.label)===defaultCoreLabel(type,i)||c.index===i+1)||{};
+      return {
+        id:prev.id||uid(),
+        index:i+1,
+        label:prev.label||defaultCoreLabel(type,i),
+        color:prev.color||(t.mode==='color'?'':(t.mode==='redblue'?defaultCoreLabel(type,i):'')),
+        usage:prev.usage||'',
+        fromTerminal:prev.fromTerminal||'',
+        toTerminal:prev.toTerminal||'',
+        remark:prev.remark||''
+      };
+    });
+  }
+  function blankCable(){
+    const type=CABLE_TYPES[0].value;
+    return {id:uid(),name:'',type,fromDevice:'',toDevice:'',remark:'',cores:makeCores(type)};
+  }
+  function save(silent){localStorage.setItem(STORAGE_KEY,JSON.stringify({cables}));if(!silent)alert('接线记录已保存到当前浏览器。');}
+  function load(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw)return false;
+      const data=JSON.parse(raw);
+      cables=Array.isArray(data.cables)?data.cables:[];
+      cables.forEach(c=>{if(!typeMap[c.type])c.type=CABLE_TYPES[0].value;c.cores=makeCores(c.type,c.cores);});
+      render();return true;
+    }catch(e){alert('读取接线记录失败：'+e.message);return false;}
+  }
+  function filteredCables(){
+    const q=$('wiringSearchInput').value.trim().toLowerCase();
+    if(!q)return cables;
+    return cables.filter(c=>[c.name,c.type,c.fromDevice,c.toDevice,c.remark,...c.cores.flatMap(x=>[x.label,x.color,x.usage,x.fromTerminal,x.toTerminal,x.remark])].join(' ').toLowerCase().includes(q));
+  }
+  function coreTable(c){
+    const rows=c.cores.map((x,i)=>`<tr data-cable="${c.id}" data-core="${x.id}">
+      <td class="num">${i+1}</td>
+      <td><input data-field="label" value="${esc(x.label)}" aria-label="芯号"></td>
+      <td><input data-field="color" value="${esc(x.color)}" placeholder="颜色"></td>
+      <td><input data-field="usage" value="${esc(x.usage)}" placeholder="例如：24V、0V、启动、反馈、通讯"></td>
+      <td><input data-field="fromTerminal" value="${esc(x.fromTerminal)}" placeholder="起点端子"></td>
+      <td><input data-field="toTerminal" value="${esc(x.toTerminal)}" placeholder="终点端子"></td>
+      <td><input data-field="remark" value="${esc(x.remark)}"></td>
+    </tr>`).join('');
+    return `<div class="table-wrap"><table><thead><tr><th style="width:52px">序号</th><th style="width:110px">芯号/线名</th><th style="width:110px">颜色</th><th style="width:260px">用途</th><th style="width:150px">起点端子</th><th style="width:150px">终点端子</th><th style="width:210px">备注</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  function render(){
+    const list=filteredCables();
+    $('wiringCableCount').textContent=list.length;
+    $('wiringCoreCount').textContent=list.reduce((n,c)=>n+(c.cores?.length||0),0);
+    $('wiringUsedCount').textContent=list.reduce((n,c)=>n+(c.cores||[]).filter(x=>String(x.usage||'').trim()).length,0);
+    $('wiringGroups').innerHTML=list.map(c=>`<section class="w-group" data-cable="${c.id}">
+      <div class="w-group-head">
+        <div><h3>${esc(c.name||'未命名线缆')}</h3><p>${esc(c.type)} · ${esc(c.fromDevice||'起点未填')} → ${esc(c.toDevice||'终点未填')}${c.remark?' · '+esc(c.remark):''}</p></div>
+        <div class="w-actions no-print"><button data-action="edit-cable">编辑线缆</button><button class="danger" data-action="delete-cable">删除线缆</button></div>
+      </div>${coreTable(c)}
+    </section>`).join('')||`<div class="w-empty">暂无接线记录。点击“新增线缆”，例如：三色灯、镭雕机、机器人 1—机器人 2 连机线。</div>`;
+  }
+  function openModal(id){
+    editingId=id||null;
+    const c=id?cables.find(x=>x.id===id):blankCable();
+    $('wiringModalTitle').textContent=id?'编辑线缆':'新增线缆';
+    $('wiringCableName').value=c.name;
+    $('wiringCableType').innerHTML=CABLE_TYPES.map(t=>`<option value="${esc(t.value)}" ${t.value===c.type?'selected':''}>${esc(t.value)}（${t.cores} 芯）</option>`).join('');
+    $('wiringFromDevice').value=c.fromDevice;
+    $('wiringToDevice').value=c.toDevice;
+    $('wiringCableRemark').value=c.remark;
+    $('wiringCableModal').classList.add('show');
+    setTimeout(()=>$('wiringCableName').focus(),0);
+  }
+  function closeModal(){$('wiringCableModal').classList.remove('show');editingId=null;}
+  function confirmCable(){
+    const name=$('wiringCableName').value.trim();
+    if(!name){alert('请填写线缆名称，例如：三色灯、镭雕机、机器人 1—机器人 2 连机线。');return;}
+    const type=$('wiringCableType').value;
+    const fromDevice=$('wiringFromDevice').value.trim();
+    const toDevice=$('wiringToDevice').value.trim();
+    const remark=$('wiringCableRemark').value.trim();
+    if(editingId){
+      const c=cables.find(x=>x.id===editingId);
+      if(!c)return;
+      const oldType=c.type;
+      c.name=name;c.type=type;c.fromDevice=fromDevice;c.toDevice=toDevice;c.remark=remark;
+      if(oldType!==type)c.cores=makeCores(type,c.cores);
+    }else{
+      cables.push({id:uid(),name,type,fromDevice,toDevice,remark,cores:makeCores(type)});
+    }
+    save(true);closeModal();render();
+  }
+  function csvEscape(v){v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+  function exportCsv(){
+    const header=['线缆名称','线缆类型','起点设备','终点设备','线缆备注','芯序号','芯号/线名','颜色','用途','起点端子','终点端子','芯线备注'];
+    const lines=[header.join(',')];
+    filteredCables().forEach(c=>c.cores.forEach((x,i)=>lines.push([c.name,c.type,c.fromDevice,c.toDevice,c.remark,i+1,x.label,x.color,x.usage,x.fromTerminal,x.toTerminal,x.remark].map(csvEscape).join(','))));
+    const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='接线记录.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  function parseCsv(text){
+    const rows=[];let row=[],cur='',q=false;
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+      else if(ch==='"')q=true;
+      else if(ch===','){row.push(cur);cur='';}
+      else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur='';}
+      else cur+=ch;
+    }
+    if(cur!==''||row.length){row.push(cur);rows.push(row);}
+    return rows.filter(r=>r.some(x=>x.trim()));
+  }
+  function importCsv(file){
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const data=parseCsv(String(reader.result||'').replace(/^\ufeff/,''));
+        if(data.length<2)throw new Error('CSV 中没有可导入的数据');
+        const headers=data[0].map(x=>x.trim());
+        const idx=name=>headers.findIndex(h=>h.includes(name));
+        const get=(r,names)=>{for(const n of names){const i=idx(n);if(i>=0)return r[i]??'';}return '';};
+        const map=new Map();
+        data.slice(1).forEach(r=>{
+          const name=get(r,['线缆名称','名称']).trim()||'未命名线缆';
+          const type=get(r,['线缆类型','类型']).trim()||CABLE_TYPES[0].value;
+          const key=name+'||'+type;
+          if(!map.has(key))map.set(key,{id:uid(),name,type:typeMap[type]?type:CABLE_TYPES[0].value,fromDevice:get(r,['起点设备','起点']),toDevice:get(r,['终点设备','终点']),remark:get(r,['线缆备注','线缆说明']),cores:[]});
+          const c=map.get(key);
+          const index=parseInt(get(r,['芯序号','序号']),10)||c.cores.length+1;
+          c.cores.push({id:uid(),index,label:get(r,['芯号','线名']).trim()||defaultCoreLabel(c.type,index-1),color:get(r,['颜色']),usage:get(r,['用途']),fromTerminal:get(r,['起点端子','起始端子']),toTerminal:get(r,['终点端子','末端端子']),remark:get(r,['芯线备注','备注'])});
+        });
+        cables=Array.from(map.values()).map(c=>({...c,cores:makeCores(c.type,c.cores)}));
+        save(true);render();alert('CSV 导入完成，共 '+cables.length+' 根线缆。');
+      }catch(e){alert('导入失败：'+e.message);}
+    };
+    reader.readAsText(file,'UTF-8');
+  }
+  $('wiringAddCableBtn').addEventListener('click',()=>openModal());
+  $('wiringCancelCableBtn').addEventListener('click',closeModal);
+  $('wiringConfirmCableBtn').addEventListener('click',confirmCable);
+  $('wiringSaveBtn').addEventListener('click',()=>save(false));
+  $('wiringLoadBtn').addEventListener('click',()=>load());
+  $('wiringExportCsvBtn').addEventListener('click',exportCsv);
+  $('wiringImportCsvBtn').addEventListener('click',()=>$('wiringImportFile').click());
+  $('wiringImportFile').addEventListener('change',e=>{if(e.target.files[0])importCsv(e.target.files[0]);e.target.value='';});
+  $('wiringPrintBtn').addEventListener('click',()=>window.print());
+  $('wiringClearBtn').addEventListener('click',()=>{if(confirm('确定清空全部接线记录？此操作不可恢复。')){cables=[];save(true);render();}});
+  $('wiringSearchInput').addEventListener('input',render);
+  $('wiringGroups').addEventListener('change',e=>{
+    const tr=e.target.closest('tr');if(!tr)return;
+    const c=cables.find(x=>x.id===tr.dataset.cable);const core=c?.cores.find(x=>x.id===tr.dataset.core);
+    if(!core)return;
+    const field=e.target.dataset.field;
+    core[field]=e.target.value;
+    if(field==='label')core.label=e.target.value;
+    save(true);
+  });
+  $('wiringGroups').addEventListener('click',e=>{
+    const btn=e.target.closest('[data-action]');if(!btn)return;
+    const section=e.target.closest('.w-group');const id=section?.dataset.cable;
+    if(btn.dataset.action==='edit-cable')openModal(id);
+    if(btn.dataset.action==='delete-cable'&&confirm('确定删除这根线缆及其全部芯线记录？')){cables=cables.filter(x=>x.id!==id);save(true);render();}
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+  load();
+  if(!cables.length)render();
+  window.__wiringTool={
+    storageKey:STORAGE_KEY,
+    exportData(){return {cables};},
+    importData(data){
+      if(!data||!Array.isArray(data.cables))throw new Error('接线记录数据中没有找到线缆');
+      cables=data.cables.map(c=>({id:c.id||uid(),name:c.name||'未命名线缆',type:typeMap[c.type]?c.type:CABLE_TYPES[0].value,fromDevice:c.fromDevice||'',toDevice:c.toDevice||'',remark:c.remark||'',cores:makeCores(typeMap[c.type]?c.type:CABLE_TYPES[0].value,c.cores)}));
+      save(true);render();
+    },
+    save(){save(true);}
+  };
+})();
+</script>
+<script>
+(function(){
+  const STORAGE_KEY='automation_material_evaluation_v2';
+  const CATEGORY_KEY='automation_material_categories_v2';
+  const USAGE_KEY='automation_material_usage_v1';
+  const $=id=>document.getElementById(id);
+  const defaults={
+    '电动类':['电磁阀','继电器','负压表','伺服电机','PLC','变频器','触摸屏','开关电源','断路器','接触器','传感器','线缆','端子'],
+    '气动类':['气管','三通','五通','真空发生器','海绵吸盘','吸盘','气缸','调压阀','节流阀','快插接头','消声器','电磁阀'],
+    '机械类':['铝型材','连接件','导轨','滑块','轴承','丝杠','同步带','拖链','钣金件','机加工件','支架'],
+    '辅助耗材':['螺丝','螺母','垫片','扎带','标签','热缩管','胶带','润滑油','清洁用品','包装材料']
+  };
+  const defaultUsages={'红线':'接线用，24V 电源线'};
+  let categories=loadCategories();
+  let usageMap=loadUsages();
+  let rows=[];
+  let filteredRows=[];
+  let usageEditTarget=null;
+  function loadCategories(){try{const raw=localStorage.getItem(CATEGORY_KEY);if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object')return parsed;}}catch(e){}return JSON.parse(JSON.stringify(defaults));}
+  function saveCategories(){localStorage.setItem(CATEGORY_KEY,JSON.stringify(categories));}
+  function loadUsages(){try{const raw=localStorage.getItem(USAGE_KEY);if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object')return parsed;}}catch(e){}return JSON.parse(JSON.stringify(defaultUsages));}
+  function saveUsages(){localStorage.setItem(USAGE_KEY,JSON.stringify(usageMap));}
+  function usageKey(major,minor){return major+'||'+minor;}
+  function getUsage(major,minor){return usageMap[usageKey(major,minor)]||'';}
+  function setUsage(major,minor,text){usageMap[usageKey(major,minor)]=String(text||'').trim();saveUsages();}
+  function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+  function num(v){const n=parseFloat(v);return Number.isFinite(n)?n:0;}
+  function unique(arr){return [...new Set(arr.filter(Boolean))];}
+  function minorOptions(major,selected){const list=categories[major]||[];return unique([...list,selected]).map(x=>`<option value="${esc(x)}" ${x===selected?'selected':''}>${esc(x)}</option>`).join('');}
+  function majorOptions(selected){return Object.keys(categories).map(x=>`<option value="${esc(x)}" ${x===selected?'selected':''}>${esc(x)}</option>`).join('');}
+  function tableHtml(list,startIndex){
+    const body=list.map((r,i)=>{const seq=startIndex+i+1;const usage=getUsage(r.major,r.minor);return `<tr data-id="${r.id}">
+      <td class="num">${seq}</td><td><input data-field="code" value="${esc(r.code)}"></td>
+      <td><select data-field="major">${majorOptions(r.major)}</select></td>
+      <td><select data-field="minor">${minorOptions(r.major,r.minor)}</select></td>
+      <td><input data-field="name" value="${esc(r.name)}" placeholder="名称 / 规格"></td>
+      <td><input data-field="brand" value="${esc(r.brand)}" placeholder="品牌 / 型号"></td>
+      <td><input class="num" data-field="qty" type="number" min="0" step="1" value="${esc(r.qty)}"></td>
+      <td><input data-field="unit" value="${esc(r.unit)}" style="min-width:65px"></td>
+      <td class="usage-cell"><input data-field="usage" value="${esc(r.usage||usage)}" placeholder="选择小类后自动带出"><button class="usage-edit" data-action="edit-usage" data-major="${esc(r.major)}" data-minor="${esc(r.minor)}">编辑用途</button></td>
+      <td class="remark-cell"><input data-field="remark" value="${esc(r.remark)}"></td>
+      <td class="no-print"><button class="row-del" data-action="delete">删除</button></td></tr>`;}).join('')||`<tr><td colspan="11" style="text-align:center;color:#667085;padding:28px">该大类暂无物料</td></tr>`;
+    return `<div class="table-wrap"><table><thead><tr><th style="width:48px">序号</th><th style="width:118px">料号</th><th style="width:105px">大类</th><th style="width:125px">小类</th><th style="width:185px">名称 / 规格</th><th style="width:155px">品牌 / 型号</th><th style="width:82px">数量</th><th style="width:62px">单位</th><th style="width:235px">用途</th><th style="width:210px">备注</th><th class="no-print" style="width:70px">操作</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+  function render(){
+    const keyword=$('materialSearchInput').value.trim().toLowerCase();
+    filteredRows=rows.filter(r=>!keyword||[r.code,r.major,r.minor,r.name,r.brand,r.usage,r.remark].join(' ').toLowerCase().includes(keyword));
+    const groups={};filteredRows.forEach(r=>{const k=r.major||'未分类';(groups[k]=groups[k]||[]).push(r);});
+    const groupNames=Object.keys(groups);
+    $('materialGroupTables').innerHTML=groupNames.map(major=>`<section class="group-block"><div class="group-title"><h3>${esc(major)} 物料表</h3><span class="count">${groups[major].length} 条</span></div>${tableHtml(groups[major],0)}</section>`).join('')||`<div class="table-wrap"><table><tbody><tr><td style="text-align:center;color:#667085;padding:28px">暂无物料，点击“新增物料”开始填写</td></tr></tbody></table></div>`;
+    updateSummary();
+  }
+  function updateSummary(){
+    let qty=0;const catMap={};filteredRows.forEach(r=>{const q=num(r.qty);qty+=q;const key=r.major||'未分类';catMap[key]=(catMap[key]||0)+q;});
+    $('materialRowCount').textContent=filteredRows.length;$('materialQtyTotal').textContent=qty.toLocaleString('zh-CN');
+    $('materialCategorySummary').innerHTML=Object.entries(catMap).map(([k,v])=>`<div class="cat-box"><b>${esc(k)}</b><span>数量合计：${v.toLocaleString('zh-CN')}</span></div>`).join('')||'<div class="cat-box"><b>暂无分类</b><span>添加物料后自动统计</span></div>';
+  }
+  function addRow(data){const major=data?.major||Object.keys(categories)[0]||'电动类';rows.push({id:Date.now()+Math.random().toString(16).slice(2),code:data?.code||'',major,minor:data?.minor||(categories[major]?.[0]||''),name:data?.name||'',brand:data?.brand||'',unit:data?.unit||'个',qty:data?.qty??1,usage:data?.usage||getUsage(major,data?.minor||(categories[major]?.[0]||'')),remark:data?.remark||''});render();}
+  function collect(){return {meta:{projectName:$('materialProjectName').value,stationName:$('materialStationName').value,ownerName:$('materialOwnerName').value,evalDate:$('materialEvalDate').value,projectRemark:$('materialProjectRemark').value},rows};}
+  function save(silent){localStorage.setItem(STORAGE_KEY,JSON.stringify(collect()));localStorage.setItem(CATEGORY_KEY,JSON.stringify(categories));localStorage.setItem(USAGE_KEY,JSON.stringify(usageMap));if(!silent)alert('已保存到当前浏览器，下次打开可继续编辑。');}
+  function load(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return false;const data=JSON.parse(raw);const m=data.meta||{};$('materialProjectName').value=m.projectName||'';$('materialStationName').value=m.stationName||'';$('materialOwnerName').value=m.ownerName||'';$('materialEvalDate').value=m.evalDate||'';$('materialProjectRemark').value=m.projectRemark||'';rows=Array.isArray(data.rows)?data.rows:[];if(data.categories&&typeof data.categories==='object')categories=data.categories;if(data.usageMap&&typeof data.usageMap==='object')usageMap=data.usageMap;saveCategories();saveUsages();render();return true;}catch(e){alert('读取保存数据失败：'+e.message);return false;}}
+  function csvEscape(v){v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+  function exportCsv(){const header=['序号','料号','大类','小类','名称/规格','品牌/型号','数量','单位','用途','备注'];const lines=[header.join(',')];filteredRows.forEach((r,i)=>lines.push([i+1,r.code,r.major,r.minor,r.name,r.brand,r.qty,r.unit,r.usage||getUsage(r.major,r.minor),r.remark].map(csvEscape).join(',')));const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='自动化架设耗材评估表.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+  function parseCsv(text){const rows=[];let row=[],cur='',q=false;for(let i=0;i<text.length;i++){const ch=text[i];if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}else if(ch==='"')q=true;else if(ch===','){row.push(cur);cur='';}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur='';}else cur+=ch;}if(cur!==''||row.length){row.push(cur);rows.push(row);}return rows.filter(r=>r.some(x=>x.trim()));}
+  function importCsv(file){const reader=new FileReader();reader.onload=()=>{try{const data=parseCsv(String(reader.result||'').replace(/^\ufeff/,''));if(data.length<2){alert('CSV 中没有可导入的数据。');return;}const headers=data[0].map(x=>x.trim());const idx=name=>headers.findIndex(h=>h.includes(name));const get=(r,names)=>{for(const n of names){const i=idx(n);if(i>=0)return r[i]??'';}return '';};rows=data.slice(1).map(r=>({id:Date.now()+Math.random().toString(16).slice(2),code:get(r,['料号']),major:get(r,['大类','类别']),minor:get(r,['小类']),name:get(r,['名称','规格']),brand:get(r,['品牌','型号']),qty:get(r,['数量'])||1,unit:get(r,['单位'])||'个',usage:get(r,['用途']),remark:get(r,['备注'])})).filter(r=>r.name||r.code||r.major);rows.forEach(r=>{if(!categories[r.major])categories[r.major]=[];if(r.minor&&!categories[r.major].includes(r.minor))categories[r.major].push(r.minor);if(r.usage&&r.minor)setUsage(r.major,r.minor,r.usage);});saveCategories();save(true);render();alert('导入完成，共 '+rows.length+' 行。');}catch(e){alert('导入失败：'+e.message);}};reader.readAsText(file,'UTF-8');}
+  function openCategoryModal(){$('materialNewCategoryMajor').innerHTML=majorOptions('电动类');$('materialNewMajorName').value='';$('materialNewMinorName').value='';$('materialNewUsage').value='';$('materialCategoryModal').classList.add('show');}
+  function closeCategoryModal(){$('materialCategoryModal').classList.remove('show');}
+  function confirmCategory(){const major=$('materialNewMajorName').value.trim()||$('materialNewCategoryMajor').value;const minor=$('materialNewMinorName').value.trim();const usage=$('materialNewUsage').value.trim();if(!major){alert('请填写或选择大类。');return;}if(!categories[major])categories[major]=[];if(minor&&!categories[major].includes(minor))categories[major].push(minor);if(minor&&usage)setUsage(major,minor,usage);saveCategories();saveUsages();save(true);closeCategoryModal();render();if(minor)addRow({major,minor,usage});}
+  function openUsageModal(major,minor){usageEditTarget={major,minor};$('materialUsageMajor').value=major;$('materialUsageMinor').value=minor;$('materialUsageText').value=getUsage(major,minor);$('materialUsageModal').classList.add('show');}
+  function closeUsageModal(){$('materialUsageModal').classList.remove('show');usageEditTarget=null;}
+  function saveUsage(){if(!usageEditTarget)return;const text=$('materialUsageText').value.trim();setUsage(usageEditTarget.major,usageEditTarget.minor,text);rows.forEach(r=>{if(r.major===usageEditTarget.major&&r.minor===usageEditTarget.minor)r.usage=text;});save(true);closeUsageModal();render();}
+  $('materialAddRowBtn').addEventListener('click',()=>addRow());
+  $('materialAddCategoryBtn').addEventListener('click',openCategoryModal);
+  $('materialCancelCategoryBtn').addEventListener('click',closeCategoryModal);
+  $('materialConfirmCategoryBtn').addEventListener('click',confirmCategory);
+  $('materialCancelUsageBtn').addEventListener('click',closeUsageModal);
+  $('materialSaveUsageBtn').addEventListener('click',saveUsage);
+  $('materialExportCsvBtn').addEventListener('click',exportCsv);
+  $('materialImportCsvBtn').addEventListener('click',()=>$('materialImportFile').click());
+  $('materialImportFile').addEventListener('change',e=>{if(e.target.files[0])importCsv(e.target.files[0]);e.target.value='';});
+  $('materialSaveBtn').addEventListener('click',()=>save(false));
+  $('materialLoadBtn').addEventListener('click',()=>load());
+  $('materialPrintBtn').addEventListener('click',()=>window.print());
+  $('materialClearBtn').addEventListener('click',()=>{if(confirm('确定清空当前全部物料明细？项目信息、类别和用途不会删除。')){rows=[];save(true);render();}});
+  $('materialSearchInput').addEventListener('input',render);
+  $('materialGroupTables').addEventListener('change',e=>{const select=e.target.closest('select');const input=e.target.closest('input');const tr=e.target.closest('tr');if(!tr)return;const row=rows.find(r=>r.id===tr.dataset.id);if(!row)return;const field=e.target.dataset.field;if(field==='major'){row.major=e.target.value;row.minor=(categories[row.major]||[])[0]||'';row.usage=getUsage(row.major,row.minor);render();}else if(field==='minor'){row.minor=e.target.value;row.usage=getUsage(row.major,row.minor);render();}else if(input){row[field]=e.target.value;if(field==='qty')render();save(true);}});
+  $('materialGroupTables').addEventListener('click',e=>{const action=e.target.dataset.action;const tr=e.target.closest('tr');const id=tr?.dataset.id;if(action==='delete'){rows=rows.filter(r=>r.id!==id);save(true);render();}else if(action==='edit-usage'){openUsageModal(e.target.dataset.major,e.target.dataset.minor);}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCategoryModal();closeUsageModal();}});
+  $('materialEvalDate').value=new Date().toISOString().slice(0,10);
+  const loaded=load();if(!loaded&&!rows.length)addRow();render();
+  window.__materialTool={
+    storageKeys:[STORAGE_KEY,CATEGORY_KEY,USAGE_KEY],
+    exportData(){return {meta:collect().meta,rows,categories,usageMap};},
+    importData(data){
+      if(!data||!Array.isArray(data.rows))throw new Error('耗材数据中没有找到物料明细');
+      if(data.categories&&typeof data.categories==='object')categories=data.categories;
+      if(data.usageMap&&typeof data.usageMap==='object')usageMap=data.usageMap;
+      const m=data.meta||{};
+      $('materialProjectName').value=m.projectName||'';$('materialStationName').value=m.stationName||'';$('materialOwnerName').value=m.ownerName||'';$('materialEvalDate').value=m.evalDate||'';$('materialProjectRemark').value=m.projectRemark||'';
+      rows=data.rows.map((r,i)=>({id:r.id||(Date.now()+i+Math.random().toString(16).slice(2)),code:r.code||'',major:r.major||'未分类',minor:r.minor||'',name:r.name||'',brand:r.brand||'',unit:r.unit||'个',qty:r.qty??1,usage:r.usage||getUsage(r.major,r.minor),remark:r.remark||''}));
+      save(true);render();
+    },
+    save(){save(true);}
+  };
+})();
+</script>
+<script>if(!window.__signalToolLoaded){window.__signalToolLoaded=true;const STORAGE_KEY='signal-table-tool-v4';
+const signalFields=['name','type','dir','system','addr','source','target','format','trigger','action','reset','status','note'];
+const varFields=['name','type','init','desc'];
+let signals=[],variables=[],currentTab='signal',filterType='',keyword='';
+function $(id){return document.getElementById(id)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify({signals,variables}))}
+function load(){try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY));if(d){signals=Array.isArray(d.signals)?d.signals:[];variables=Array.isArray(d.variables)?d.variables:[];return}}catch(e){}signals=[];variables=[]}
+function blankSignal(){return{id:uid(),name:'',type:'DI',dir:'输入',system:'PLC',addr:'',source:'',target:'',format:'开关量',trigger:'',action:'',reset:'',status:'待确认',note:''}}
+function blankVariable(){return{id:uid(),name:'',type:'INT',init:'0',desc:''}}
+function filteredSignals(){return signals.filter(r=>{const ok=!filterType||r.type===filterType;const q=keyword.trim().toLowerCase();return ok&&(!q||[r.name,r.addr,r.source,r.target,r.action,r.note].join(' ').toLowerCase().includes(q))})}
+function filteredVariables(){const q=($('varSearch')?.value||'').trim().toLowerCase();return variables.filter(r=>!q||[r.name,r.type,r.init,r.desc].join(' ').toLowerCase().includes(q))}
+function inputCell(r,f,type='text',opts){if(type==='select')return `<select data-f="${f}">${opts.map(x=>`<option ${r[f]===x?'selected':''}>${x}</option>`).join('')}</select>`;if(type==='textarea')return `<textarea data-f="${f}">${esc(r[f])}</textarea>`;return `<input data-f="${f}" type="${type}" value="${esc(r[f])}">`}
+function groupKey(r){return `${r.system||'其他'}||${r.type||'DI'}`}
+function groupTitle(r){const dir=r.type==='DO'?'输出 DO':'输入 DI';return `${r.system||'其他'} ${dir}`}
+function render(){
+ $('tabSignal').classList.toggle('active',currentTab==='signal');$('tabVariable').classList.toggle('active',currentTab==='variable');
+ $('signalView').style.display=currentTab==='signal'?'block':'none';$('variableView').style.display=currentTab==='variable'?'block':'none';
+ $('signalStats').style.display=currentTab==='signal'?'grid':'none';$('variableStats').style.display=currentTab==='variable'?'grid':'none';
+ $('signalToolbar').style.display=currentTab==='signal'?'flex':'none';$('variableToolbar').style.display=currentTab==='variable'?'flex':'none';
+ $('filterType').disabled=currentTab==='variable';renderSignals();renderVariables();updateStats();save();
+}
+function renderSignals(){
+ const data=filteredSignals();if(!data.length){$('signalView').innerHTML='<div class="empty">暂无信号。</div>';return}
+ const groups={};data.forEach(r=>{const k=groupKey(r);(groups[k]||(groups[k]=[])).push(r)});
+ const order=['ABB||DI','ABB||DO','库卡||DI','库卡||DO','FANUC||DI','FANUC||DO','PLC||DI','PLC||DO'];
+ const keys=Object.keys(groups).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b)});
+ $('signalView').innerHTML=keys.map((k,gi)=>{
+  const rows=groups[k];const first=rows[0];
+  return `<section class="group-card ${gi>0?'page-break':''}" data-group="${esc(k)}">
+   <div class="group-title"><span>${esc(groupTitle(first))} 信号表</span><span class="count">${rows.length} 条</span></div>
+   <div class="table-wrap"><table>
+    <colgroup><col style="width:48px"><col style="width:150px"><col style="width:78px"><col style="width:82px"><col style="width:105px"><col style="width:135px"><col style="width:105px"><col style="width:105px"><col style="width:105px"><col style="width:190px"><col style="width:210px"><col style="width:190px"><col style="width:95px"><col style="width:160px"><col style="width:48px"></colgroup>
+    <thead><tr><th>序号</th><th>信号名称</th><th>类型</th><th>方向</th><th>设备/系统</th><th>地址</th><th>来源</th><th>目标</th><th>数据格式</th><th>触发条件</th><th>动作/含义</th><th>复位/结束条件</th><th>状态</th><th>备注</th><th></th></tr></thead>
+    <tbody>${rows.map((r,i)=>`<tr data-id="${r.id}">
+      <td class="idx">${i+1}</td><td>${inputCell(r,'name')}</td><td>${inputCell(r,'type','select',['DI','DO'])}</td><td>${inputCell(r,'dir','select',['输入','输出'])}</td><td>${inputCell(r,'system','select',['ABB','库卡','FANUC','PLC','视觉','上位机','其他'])}</td><td class="addr">${inputCell(r,'addr')}</td><td>${inputCell(r,'source')}</td><td>${inputCell(r,'target')}</td><td>${inputCell(r,'format','select',['开关量','ASCII','HEX','十进制','TCP','RS485','RS232'])}</td><td>${inputCell(r,'trigger','textarea')}</td><td>${inputCell(r,'action','textarea')}</td><td>${inputCell(r,'reset','textarea')}</td><td>${inputCell(r,'status','select',['待确认','已确认','已接线','调试中','已完成'])}</td><td>${inputCell(r,'note','textarea')}</td><td class="del" data-del="${r.id}">删</td>
+    </tr>`).join('')}</tbody>
+   </table></div>
+  </section>`;
+ }).join('');
+}
+function renderVariables(){
+ const data=filteredVariables();if(!data.length){$('variableView').innerHTML='<div class="empty">暂无变量。</div>';return}
+ $('variableView').innerHTML=`<section class="group-card"><div class="group-title"><span>变量表</span><span class="count">${data.length} 个</span></div><div class="table-wrap"><table>
+ <colgroup><col style="width:60px"><col style="width:240px"><col style="width:160px"><col style="width:180px"><col style="width:auto"><col style="width:60px"></colgroup>
+ <thead><tr><th>序号</th><th>变量名称</th><th>变量类型</th><th>初始值</th><th>变量说明</th><th></th></tr></thead>
+ <tbody>${data.map((r,i)=>`<tr data-id="${r.id}"><td class="idx">${i+1}</td><td>${inputCell(r,'name')}</td><td>${inputCell(r,'type','select',['BOOL','INT','DINT','REAL','STRING','NUM','ROBOT','POSITION','ARRAY'])}</td><td>${inputCell(r,'init')}</td><td>${inputCell(r,'desc','textarea')}</td><td class="del" data-del="${r.id}">删</td></tr>`).join('')}</tbody>
+ </table></div></section>`;
+}
+const VAR_TYPE_LABELS={BOOL:'布尔',INT:'整数',DINT:'双整数',REAL:'实数',STRING:'字符串',NUM:'数值',ROBOT:'机器人',POSITION:'位置数据',ARRAY:'数组'};
+function varTypeLabel(type){return VAR_TYPE_LABELS[type]||type||'未分类'}
+function updateStats(){$('statTotal').textContent=signals.length;$('statDI').textContent=signals.filter(r=>r.type==='DI').length;$('statDO').textContent=signals.filter(r=>r.type==='DO').length;$('statVarTotal').textContent=variables.length;const counts={};variables.forEach(r=>{const t=(r.type||'未分类').toUpperCase();counts[t]=(counts[t]||0)+1});const order=['BOOL','INT','DINT','REAL','NUM','STRING','ROBOT','POSITION','ARRAY'];const keys=Object.keys(counts).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b)});$('varTypeStats').innerHTML=keys.map(k=>`<div class="stat"><div class="k">${esc(varTypeLabel(k))} · ${esc(k)}</div><div class="v">${counts[k]}</div></div>`).join('')}
+let contextTarget=null;
+function markDirty(kind){const el=$(kind==='signal'?'signalSaveState':'varSaveState');if(el){el.textContent='有未保存修改';el.style.color='#d97706'}}
+function markSaved(kind){const el=$(kind==='signal'?'signalSaveState':'varSaveState');if(el){el.textContent='已保存';el.style.color='#16a34a'}}
+function bindView(id,getList,kind){$(id).addEventListener('input',e=>{const tr=e.target.closest('tr');if(!tr)return;const f=e.target.dataset.f;const row=getList().find(x=>x.id===tr.dataset.id);if(row&&f){row[f]=e.target.value;updateStats();save();markDirty(kind)}});$(id).addEventListener('change',e=>{const tr=e.target.closest('tr');if(!tr)return;const f=e.target.dataset.f;const row=getList().find(x=>x.id===tr.dataset.id);if(row&&f){row[f]=e.target.value;updateStats();render();save();markDirty(kind)}});$(id).addEventListener('click',e=>{if(!e.target.dataset.del)return;if(confirm('确定删除这一条？')){const list=getList();const i=list.findIndex(x=>x.id===e.target.dataset.del);if(i>=0)list.splice(i,1);render();save();markDirty(kind)}});$(id).addEventListener('contextmenu',e=>{const tr=e.target.closest('tr');if(!tr)return;e.preventDefault();contextTarget={kind,id:tr.dataset.id};const menu=$('rowMenu');menu.style.display='block';const x=Math.min(e.clientX,innerWidth-menu.offsetWidth-10),y=Math.min(e.clientY,innerHeight-menu.offsetHeight-10);menu.style.left=x+'px';menu.style.top=y+'px'})}
+bindView('signalView',()=>signals,'signal');bindView('variableView',()=>variables,'variable');
+function hideRowMenu(){$('rowMenu').style.display='none'}
+document.addEventListener('click',hideRowMenu);document.addEventListener('scroll',hideRowMenu,true);window.addEventListener('resize',hideRowMenu);
+$('rowMenu').addEventListener('click',e=>{const btn=e.target.closest('button[data-action]');if(!btn||!contextTarget)return;const {kind,id}=contextTarget;const list=kind==='signal'?signals:variables;const i=list.findIndex(x=>x.id===id);if(i<0)return;const action=btn.dataset.action;if(action==='delete'){if(confirm('确定删除这一行？'))list.splice(i,1)}else{const row=kind==='signal'?blankSignal():blankVariable();if(action==='insertAbove')list.splice(i,0,row);else list.splice(i+1,0,row)}render();save();markDirty(kind);hideRowMenu()});
+function csvCell(v){v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCsv(){const fields=signalFields;const headers=['序号','信号名称','类型','方向','设备/系统','地址','来源','目标','数据格式','触发条件','动作/含义','复位/结束条件','状态','备注'];const data=filteredSignals();const lines=[headers.join(',')];data.forEach((r,i)=>lines.push([i+1,...fields.map(f=>r[f])].map(csvCell).join(',')));download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'信号表.csv')}
+function exportVarCsv(){const fields=varFields;const headers=['序号','变量名称','变量类型','初始值','变量说明'];const data=filteredVariables();const lines=[headers.join(',')];data.forEach((r,i)=>lines.push([i+1,...fields.map(f=>r[f])].map(csvCell).join(',')));download(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'变量表.csv')}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function parseCsv(text){const lines=text.replace(/^\ufeff/,'').split(/\r?\n/).filter(Boolean);const parseLine=line=>{const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}else if(c===','&&!q){out.push(cur);cur=''}else cur+=c}out.push(cur);return out};const headers=parseLine(lines[0]).map(x=>x.trim());const map={'信号名称':'name','类型':'type','方向':'dir','设备/系统':'system','地址':'addr','来源':'source','目标':'target','数据格式':'format','触发条件':'trigger','动作/含义':'action','复位/结束条件':'reset','状态':'status','备注':'note','变量名称':'name','变量类型':'type','初始值':'init','变量说明':'desc','说明':'desc'};return lines.slice(1).map(line=>{const cells=parseLine(line);const o={id:uid()};headers.forEach((h,i)=>{const k=map[h];if(k)o[k]=cells[i]??''});return o})}
+function importCsv(file,forceTab){const reader=new FileReader();reader.onload=()=>{try{const data=parseCsv(reader.result);if(!data.length)throw new Error('没有数据');const isVar=forceTab==='variable'||(!forceTab&&data.some(r=>r.type&&!['DI','DO'].includes(r.type)));if(isVar){variables=data.map(x=>({...blankVariable(),...x}));currentTab='variable'}else{signals=data.map(x=>({...blankSignal(),...x}));currentTab='signal'}render()}catch(e){alert('导入失败：'+e.message)}};reader.readAsText(file,'utf-8')}
+function copyTable(){const fields=signalFields;const headers=['序号','信号名称','类型','方向','设备/系统','地址','来源','目标','数据格式','触发条件','动作/含义','复位/结束条件','状态','备注'];const data=filteredSignals();const tsv=[headers.join('\t'),...data.map((r,i)=>[i+1,...fields.map(f=>r[f])].join('\t'))].join('\n');navigator.clipboard.writeText(tsv).then(()=>alert('已复制，可粘贴到 Excel/WPS'))}
+function copyVarTable(){const fields=varFields;const headers=['序号','变量名称','变量类型','初始值','变量说明'];const data=filteredVariables();const tsv=[headers.join('\t'),...data.map((r,i)=>[i+1,...fields.map(f=>r[f])].join('\t'))].join('\n');navigator.clipboard.writeText(tsv).then(()=>alert('已复制，可粘贴到 Excel/WPS'))}
+function generateAddresses(o){const out=[];const isInput=o.dir.includes('输入');const prefix=isInput?'DI':'DO';for(let i=0;i<o.count;i++){let addr='';if(o.system==='ABB'){const b=o.bit+i;const g=o.group+Math.floor(b/o.perGroup);addr=`${prefix}${g}_${(b%o.perGroup)+1}`}else if(o.system==='库卡'||o.system==='FANUC'){addr=`${prefix}${o.bit+i}`}else{const b=o.bit+i;const byte=o.group+Math.floor(b/8);addr=`${isInput?'X':'Y'}${byte}${b%8}`}out.push(addr)}return out}
+function getAddrOptions(){return{system:$('addrSystem').value,dir:$('addrDir').value,count:Math.max(1,Number($('addrCount').value||16)),group:Number($('addrGroup').value||0),bit:Number($('addrBit').value||1),perGroup:Math.max(1,Number($('addrPerGroup').value||16))}}
+function updateAddrPreview(){$('addrPreview').textContent=generateAddresses(getAddrOptions()).join('\n')}
+function applyAddresses(){const o=getAddrOptions();const addrs=generateAddresses(o);const isInput=o.dir.includes('输入');const rows=addrs.map(addr=>({...blankSignal(),type:isInput?'DI':'DO',dir:isInput?'输入':'输出',system:o.system,addr,name:`${o.system} ${isInput?'DI':'DO'} ${addr}`,source:o.system,target:'PLC'}));if(document.querySelector('input[name="addrMode"]:checked').value==='replace')signals=rows;else signals.push(...rows);currentTab='signal';$('addrModal').classList.remove('show');render()}
+$('tabSignal').onclick=()=>{currentTab='signal';render()};$('tabVariable').onclick=()=>{currentTab='variable';render()};
+$('addSignal').onclick=()=>{currentTab='signal';signals.push(blankSignal());render();window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})};
+$('addVariable').onclick=()=>{$('varModal').classList.add('show');$('varName').focus()};$('varCancel').onclick=()=>$('varModal').classList.remove('show');
+$('varApply').onclick=()=>{if(!$('varName').value.trim()){alert('请填写变量名称');return}variables.push({id:uid(),name:$('varName').value.trim(),type:$('varType').value,init:$('varInit').value.trim(),desc:$('varDesc').value.trim()});$('varModal').classList.remove('show');currentTab='variable';render()};
+$('batchAddr').onclick=()=>{updateAddrPreview();$('addrModal').classList.add('show')};$('addrCancel').onclick=()=>$('addrModal').classList.remove('show');$('addrApply').onclick=applyAddresses;
+['addrSystem','addrDir','addrCount','addrGroup','addrBit','addrPerGroup'].forEach(id=>$(id).addEventListener('input',updateAddrPreview));document.querySelectorAll('input[name="addrMode"]').forEach(r=>r.addEventListener('change',updateAddrPreview));
+$('exportCsv').onclick=exportCsv;$('importCsv').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{if(e.target.files[0])importCsv(e.target.files[0]);e.target.value=''};
+$('exportVarCsv').onclick=exportVarCsv;$('importVarCsv').onclick=()=>$('varFileInput').click();$('varFileInput').onchange=e=>{if(e.target.files[0])importCsv(e.target.files[0],'variable');e.target.value=''};
+$('copyTable').onclick=copyTable;$('copyVarTable').onclick=copyVarTable;$('printBtn').onclick=()=>window.print();$('printVarBtn').onclick=()=>window.print();
+$('clearBtn').onclick=()=>{if(confirm('确定清空信号表？建议先导出 CSV。')){signals=[];render();save();markDirty('signal')}};
+$('clearVarBtn').onclick=()=>{if(confirm('确定清空变量表？建议先导出 CSV。')){variables=[];render();save();markDirty('variable')}};
+function manualSave(kind){save();markSaved(kind);const el=$(kind==='signal'?'signalSaveState':'varSaveState');if(el){el.textContent='已保存 '+new Date().toLocaleTimeString('zh-CN',{hour12:false})}}
+$('saveSignalBtn').onclick=()=>manualSave('signal');$('saveVarBtn').onclick=()=>manualSave('variable');
+$('filterType').onchange=e=>{filterType=e.target.value;render()};$('search').oninput=e=>{keyword=e.target.value;render()};$('varSearch').oninput=()=>render();
+setInterval(()=>{$('clock').textContent=new Date().toLocaleString('zh-CN',{hour12:false})},1000);load();render();markSaved('signal');markSaved('variable');
+}
+  </script>
+  <script>
+  (function(){
+    const cal$ = id => document.getElementById(id);
+    const svg = $("boardSvg");
+
+    function num(id, fallback) {
+      const v = parseFloat($(id).value);
+      return Number.isFinite(v) && v > 0 ? v : fallback;
+    }
+
+    function intNum(id, fallback) {
+      const v = parseInt($(id).value, 10);
+      return Number.isFinite(v) && v > 0 ? v : fallback;
+    }
+
+    function mmToPx(mm) {
+      return mm * 96 / 25.4;
+    }
+
+    function fmt(n, d = 2) {
+      return Number.isFinite(n) ? n.toFixed(d) : "--";
+    }
+
+    function getCamera() {
+      return {
+        fovW: num("fovW", 750),
+        fovH: num("fovH", 632),
+        resW: intNum("resW", 2432),
+        resH: intNum("resH", 2048),
+        workDistance: num("workDistance", 320),
+        robotW: num("robotW", 400),
+        robotH: num("robotH", 300),
+        maxAngle: num("maxAngle", 180),
+        paper: $("paperSize").value,
+        lighting: $("lighting").value,
+        fill: Math.min(0.95, Math.max(0.2, num("fillRatio", 0.7)))
+      };
+    }
+
+    function paperLimits(paper) {
+      // 按普通打印机可打印区域保守估算，单位 mm。
+      if (paper === "A3") return { w: 400, h: 277, name: "A3" };
+      if (paper === "custom") return { w: Infinity, h: Infinity, name: "自定义" };
+      return { w: 190, h: 277, name: "A4" };
+    }
+
+    function getConfig() {
+      const type = $("boardType").value;
+      const orientation = $("orientation").value;
+      let cols = intNum("cols", 12);
+      let rows = intNum("rows", 9);
+      const spacing = num("spacing", 10);
+      // 九点强制横纵等距，忽略纵向间距输入，防止旧数据或手动改值造成不等距。
+      const spacingY = type === "nine" ? spacing : num("spacingY", spacing);
+      const margin = num("margin", 10);
+      const cellSize = num("cellSize", spacing);
+      const dotDiameter = num("dotDiameter", 4);
+      const pointDiameter = num("pointDiameter", 5);
+      const bg = $("bgColor").value;
+      const fg = $("fgColor").value;
+
+      // 九点/十二点的 X、Y 间距已经分别定义，方向只影响纸张与预览比例，不能交换间距。
+      if (orientation === "portrait" && type !== "nine" && type !== "twelve") [cols, rows] = [rows, cols];
+
+      return {
+        type, cols, rows, spacing, spacingY, margin, cellSize, dotDiameter, pointDiameter, bg, fg,
+        border: type === "chess" ? $("border").checked : $("circleBorder").checked,
+        circleLayout: $("circleLayout").value,
+        centerMark: $("centerMark").value,
+        numberPoints: $("numberPoints").checked,
+        showSafe: $("showSafe").checked
+      };
+    }
+
+    function pointLayout(cfg) {
+      if (cfg.type === "nine") {
+        // 九点固定为 3×3，并以中心点为原点。
+        // 九点必须等距：横向、纵向、斜向相邻点的中心距均由同一个间距控制。
+        const step = cfg.spacing;
+        const pts = [];
+        for (let y = -1; y <= 1; y++) {
+          for (let x = -1; x <= 1; x++) {
+            pts.push({ x: x * step, y: y * step, n: (y + 1) * 3 + (x + 1) + 1 });
+          }
+        }
+        return { pts, w: 2 * step, h: 2 * step, sx: step, sy: step };
+      }
+
+      if (cfg.type === "twelve") {
+        // 按现场常用流程：第 5 点为中心，1～4 为四角，6～12 为外围扩展点。
+        // 这里的 6～12 只用于生成可打印的位置示意；实际机器人运动顺序以视觉软件/机器人程序为准。
+        const sx = cfg.spacing;
+        const sy = cfg.spacingY || cfg.spacing;
+        const pts = [
+          { x: -sx, y: -sy, n: 1 },
+          { x:  sx, y: -sy, n: 2 },
+          { x:  sx, y:  sy, n: 3 },
+          { x: -sx, y:  sy, n: 4 },
+          { x: 0,   y: 0,   n: 5 },
+          { x: 0,   y: -2 * sy, n: 6 },
+          { x: 2 * sx, y: -sy, n: 7 },
+          { x: 2 * sx, y: 0, n: 8 },
+          { x: 2 * sx, y: sy, n: 9 },
+          { x: 0, y: 2 * sy, n: 10 },
+          { x: -2 * sx, y: sy, n: 11 },
+          { x: -2 * sx, y: 0, n: 12 }
+        ];
+        return { pts, w: 4 * sx, h: 4 * sy, sx, sy };
+      }
+      return null;
+    }
+
+    function activeSize(cfg) {
+      if (cfg.type === "chess") {
+        return { w: cfg.cols * cfg.cellSize, h: cfg.rows * cfg.cellSize };
+      }
+      if (cfg.type === "circle") {
+        return { w: (cfg.cols - 1) * cfg.spacing, h: (cfg.rows - 1) * cfg.spacing };
+      }
+      const layout = pointLayout(cfg);
+      return { w: layout.w, h: layout.h };
+    }
+
+    function featureMm(cfg) {
+      if (cfg.type === "chess") return cfg.cellSize;
+      if (cfg.type === "circle") return cfg.dotDiameter;
+      return cfg.pointDiameter;
+    }
+
+    function recommend() {
+      const cam = getCamera();
+      const type = $("boardType").value;
+      const targetW = cam.fovW * cam.fill;
+      const targetH = cam.fovH * cam.fill;
+      const pixelW = cam.fovW / cam.resW;
+      const pixelH = cam.fovH / cam.resH;
+      const pixelScale = Math.max(pixelW, pixelH);
+      const paper = paperLimits(cam.paper);
+
+      let cols = 12, rows = 9, spacing = 10, spacingY = 10, cellSize = 8, dotDiameter = 4, pointDiameter = 5, margin = 10;
+      const featurePxMap = { good: 20, normal: 28, poor: 36 };
+      const targetFeaturePx = featurePxMap[cam.lighting] || 28;
+      const usableW = Math.min(cam.robotW, paper.w - 2 * margin);
+      const usableH = Math.min(cam.robotH, paper.h - 2 * margin);
+
+      if (type === "chess") {
+        // 目标：根据光照条件选择格子像素尺寸，同时尽量让有效区域占视野比例。
+        const cellTarget = pixelScale * targetFeaturePx;
+        cellSize = Math.max(0.5, Math.round(cellTarget * 10) / 10);
+        cols = Math.max(5, Math.min(30, Math.round(targetW / cellSize)));
+        rows = Math.max(5, Math.min(30, Math.round(targetH / cellSize)));
+        margin = Math.max(5, Math.min(20, Math.round(Math.min(targetW, targetH) * 0.12)));
+        spacing = cellSize;
+      } else if (type === "circle") {
+        // 圆点直径约 18～25 px，间距约为直径 2.5～3.5 倍。
+        dotDiameter = Math.max(0.5, Math.round(pixelScale * targetFeaturePx * 10) / 10);
+        spacing = Math.max(dotDiameter * 2.5, Math.round(pixelScale * targetFeaturePx * 2.8 * 10) / 10);
+        cols = Math.max(4, Math.min(30, Math.round(targetW / spacing) + 1));
+        rows = Math.max(4, Math.min(30, Math.round(targetH / spacing) + 1));
+        margin = Math.max(5, Math.min(20, Math.round(Math.min(targetW, targetH) * 0.12)));
+      } else if (type === "nine") {
+        cols = 3;
+        rows = 3;
+        // 九点必须等距，取工作宽、高中可容纳的较小间距，避免超出机器人工作范围。
+        spacing = Math.max(5, Math.round(Math.min(usableW, usableH) * 0.4 * 10) / 10);
+        spacingY = spacing;
+        pointDiameter = Math.max(1, Math.round(pixelScale * targetFeaturePx * 10) / 10);
+        margin = Math.max(8, Math.round(spacing * 0.45));
+      } else if (type === "twelve") {
+        cols = 5;
+        rows = 5;
+        // 十二点：中心 5 点，四角 1～4，外围 6～12；外围跨度约为工作范围的 80%。
+        spacing = Math.max(5, Math.round(usableW * 0.2 * 10) / 10);
+        spacingY = Math.max(5, Math.round(usableH * 0.2 * 10) / 10);
+        pointDiameter = Math.max(1, Math.round(pixelScale * targetFeaturePx * 10) / 10);
+        margin = Math.max(8, Math.round(Math.max(spacing, spacingY) * 0.45));
+      }
+
+      $("cols").value = cols;
+      $("rows").value = rows;
+      $("spacing").value = spacing;
+      $("spacingY").value = type === "nine" ? spacing : spacingY;
+      $("margin").value = margin;
+      $("cellSize").value = cellSize;
+      $("dotDiameter").value = dotDiameter;
+      $("pointDiameter").value = pointDiameter;
+
+      return { targetW, targetH, pixelScale };
+    }
+
+    function setStatus(level, html) {
+      const box = $("statusBox");
+      box.className = `status-box status-${level}`;
+      box.innerHTML = html;
+    }
+
+    function updateCalc(cam, cfg, active) {
+      const pixelW = cam.fovW / cam.resW;
+      const pixelH = cam.fovH / cam.resH;
+      const feature = featureMm(cfg);
+      const featurePx = feature / Math.max(pixelW, pixelH);
+      const boardW = active.w + cfg.margin * 2;
+      const boardH = active.h + cfg.margin * 2;
+      const overW = boardW > cam.fovW;
+      const overH = boardH > cam.fovH;
+
+      const fillW = active.w / cam.fovW * 100;
+      const fillH = active.h / cam.fovH * 100;
+      const paper = paperLimits(cam.paper);
+      const paperWarn = boardW > paper.w || boardH > paper.h;
+      const robotWarn = active.w > cam.robotW || active.h > cam.robotH;
+
+      const calc = `
+        <div class="calc-line"><span>横向像素当量</span><span>${fmt(pixelW, 4)} mm/px</span></div>
+        <div class="calc-line"><span>纵向像素当量</span><span>${fmt(pixelH, 4)} mm/px</span></div>
+        <div class="calc-line"><span>${cfg.type === "nine" ? "九点等距" : "横向点间距"}</span><span>${fmt(cfg.spacing, 2)} mm</span></div>
+        ${cfg.type === "nine" ? "" : `<div class="calc-line"><span>纵向点间距</span><span>${fmt(cfg.spacingY, 2)} mm</span></div>`}
+        <div class="calc-line"><span>特征预计像素</span><span>${fmt(featurePx, 1)} px</span></div>
+        <div class="calc-line"><span>有效区域占视野</span><span>${fmt(fillW, 1)}% × ${fmt(fillH, 1)}%</span></div>
+        <div class="calc-line"><span>机器人工作范围</span><span>${fmt(cam.robotW, 1)} × ${fmt(cam.robotH, 1)} mm</span></div>
+        <div class="calc-line"><span>工作距离</span><span>${fmt(cam.workDistance, 1)} mm</span></div>
+        <div class="calc-line"><span>最大旋转角度</span><span>±${fmt(cam.maxAngle, 0)}°</span></div>
+        <div class="calc-line"><span>纸张可打印范围</span><span>${paper.name} ≈ ${paper.w} × ${paper.h} mm</span></div>
+        <div class="calc-line"><span>含边距总尺寸</span><span>${fmt(boardW, 2)} × ${fmt(boardH, 2)} mm</span></div>
+      `;
+      $("calcBox").innerHTML = calc;
+
+      const warnings = [];
+      if (overW || overH) {
+        warnings.push(`标定板含边距已超出视野：${overW ? "宽度" : ""}${overW && overH ? "、" : ""}${overH ? "高度" : ""}。请减小间距、边距或行列数。`);
+      }
+      if (featurePx < 8) {
+        warnings.push(`最小特征约 ${fmt(featurePx, 1)} px，识别可能不稳定。建议增大格子/圆点/点位尺寸，或提高相机分辨率。`);
+      } else if (featurePx < 12) {
+        warnings.push(`最小特征约 ${fmt(featurePx, 1)} px，可用但余量偏小；正式标定建议尽量达到 12 px 以上。`);
+      }
+      if (cfg.type === "chess" && featurePx > 40) {
+        warnings.push(`格子约 ${fmt(featurePx, 1)} px，尺寸偏大，会减少画面内角点数量；可适当增加行列数。`);
+      }
+      if ((cfg.type === "nine" || cfg.type === "twelve") && fillW > 85) {
+        warnings.push("机器人标定区域占视野过大，边缘畸变可能影响点位稳定性；建议保留一定余量。");
+      }
+      if (paperWarn) {
+        warnings.push(`标定板含边距约 ${fmt(boardW, 1)} × ${fmt(boardH, 1)} mm，超过 ${paper.name} 可打印范围。需要分块拼接、改用更大纸张，或缩小机器人标定区域。`);
+      }
+      if (robotWarn) {
+        warnings.push("当前生成的有效标定区域超过机器人工作范围，请检查点间距或行列数。");
+      }
+      if (cam.maxAngle >= 180 && cfg.type === "nine") {
+        warnings.push("最大旋转角度达到 ±180°，九点主要用于平移映射；若需要稳定处理旋转，建议使用十二点或多角度标定。");
+      }
+      if (cfg.type === "twelve" && (cfg.spacing !== cfg.spacingY)) {
+        warnings.push("十二点当前横向、纵向间距不同，适合矩形工作范围；若视觉软件要求等距阵列，请把横向和纵向间距改成相同值。");
+      }
+
+      if (warnings.length === 0) {
+        setStatus("good", "当前尺寸基本合理：特征像素、视野占用和板体范围均在可接受范围内。");
+      } else if (featurePx < 8 || overW || overH) {
+        setStatus("bad", warnings.join("<br>"));
+      } else {
+        setStatus("warn", warnings.join("<br>"));
+      }
+
+      $("infoPixelScale").textContent = `${fmt(Math.max(pixelW, pixelH), 4)} mm/px`;
+      $("infoFeaturePx").textContent = `${fmt(featurePx, 1)} px`;
+    }
+
+    function renderPoints(cfg, m, activePxW, activePxH) {
+      let content = "";
+      const r = mmToPx(cfg.pointDiameter / 2);
+      const layout = pointLayout(cfg);
+      const cx = m + activePxW / 2;
+      const cy = m + activePxH / 2;
+
+      layout.pts.forEach(p => {
+        const x = cx + mmToPx(p.x);
+        const y = cy + mmToPx(p.y);
+        if (cfg.centerMark === "cross") {
+          const len = r * 1.6;
+          content += `<line x1="${x - len}" y1="${y}" x2="${x + len}" y2="${y}" stroke="${cfg.fg}" stroke-width="${mmToPx(0.25)}"/>`;
+          content += `<line x1="${x}" y1="${y - len}" x2="${x}" y2="${y + len}" stroke="${cfg.fg}" stroke-width="${mmToPx(0.25)}"/>`;
+        } else if (cfg.centerMark === "ring") {
+          content += `<circle cx="${x}" cy="${y}" r="${r * 1.45}" fill="none" stroke="${cfg.fg}" stroke-width="${mmToPx(0.25)}"/>`;
+        }
+        content += `<circle cx="${x}" cy="${y}" r="${r}" fill="${cfg.fg}"/>`;
+        if (cfg.numberPoints) {
+          const fontSize = Math.max(mmToPx(2.5), r * 1.4);
+          content += `<text x="${x + r * 1.8}" y="${y - r * 1.2}" font-size="${fontSize}" fill="${cfg.fg}" font-family="Consolas, Arial">${p.n}</text>`;
+        }
+      });
+
+      if (cfg.showSafe) {
+        const sx = m + activePxW + mmToPx(cfg.margin * 0.35);
+        const sy = m;
+        content += `<rect x="${sx}" y="${sy}" width="${mmToPx(8)}" height="${mmToPx(8)}" fill="none" stroke="${cfg.fg}" stroke-width="${mmToPx(0.3)}" stroke-dasharray="${mmToPx(1.5)} ${mmToPx(1.2)}"/>`;
+        content += `<text x="${sx + mmToPx(10)}" y="${sy + mmToPx(5.5)}" font-size="${mmToPx(3)}" fill="${cfg.fg}" font-family="Microsoft YaHei, Arial">安全点</text>`;
+      }
+
+      return content;
+    }
+
+    function render() {
+      const cam = getCamera();
+      const cfg = getConfig();
+      const active = activeSize(cfg);
+      const boardW = active.w + cfg.margin * 2;
+      const boardH = active.h + cfg.margin * 2;
+
+      $("infoWidth").textContent = `${fmt(boardW, 2)} mm`;
+      $("infoHeight").textContent = `${fmt(boardH, 2)} mm`;
+      $("infoActive").textContent = `${fmt(active.w, 2)} × ${fmt(active.h, 2)} mm`;
+
+      let countText = "";
+      if (cfg.type === "chess") countText = `${cfg.cols} × ${cfg.rows} 格`;
+      else if (cfg.type === "circle") countText = `${cfg.cols} × ${cfg.rows} 点`;
+      else if (cfg.type === "nine") countText = "9 点";
+      else countText = "12 点";
+      $("infoCount").textContent = countText;
+
+      updateCalc(cam, cfg, active);
+
+      const pxW = mmToPx(boardW);
+      const pxH = mmToPx(boardH);
+      const m = mmToPx(cfg.margin);
+      const activePxW = mmToPx(active.w);
+      const activePxH = mmToPx(active.h);
+
+      svg.setAttribute("width", pxW);
+      svg.setAttribute("height", pxH);
+      svg.setAttribute("viewBox", `0 0 ${pxW} ${pxH}`);
+      svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+      let content = `<rect x="0" y="0" width="${pxW}" height="${pxH}" fill="${cfg.bg}"/>`;
+
+      if (cfg.border && cfg.type !== "nine" && cfg.type !== "twelve") {
+        content += `<rect x="${m}" y="${m}" width="${activePxW}" height="${activePxH}" fill="none" stroke="${cfg.fg}" stroke-width="${mmToPx(0.25)}"/>`;
+      }
+
+      if (cfg.type === "chess") {
+        const cell = mmToPx(cfg.cellSize);
+        for (let y = 0; y < cfg.rows; y++) {
+          for (let x = 0; x < cfg.cols; x++) {
+            if ((x + y) % 2 === 0) {
+              content += `<rect x="${m + x * cell}" y="${m + y * cell}" width="${cell}" height="${cell}" fill="${cfg.fg}"/>`;
+            }
+          }
+        }
+      } else if (cfg.type === "circle") {
+        const r = mmToPx(cfg.dotDiameter / 2);
+        const step = mmToPx(cfg.spacing);
+        for (let y = 0; y < cfg.rows; y++) {
+          const offset = cfg.circleLayout === "staggered" && y % 2 === 1 ? step / 2 : 0;
+          for (let x = 0; x < cfg.cols; x++) {
+            const cx = m + x * step + offset;
+            const cy = m + y * step;
+            if (cx + r <= m + activePxW + 0.01) {
+              content += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${cfg.fg}"/>`;
+            }
+          }
+        }
+      } else {
+        content += renderPoints(cfg, m, activePxW, activePxH);
+      }
+
+      svg.innerHTML = content;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportSvg() {
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const xml = new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${xml}`], {
+        type: "image/svg+xml;charset=utf-8"
+      });
+      downloadBlob(blob, "calibration-board.svg");
+    }
+
+    function exportPng() {
+      const clone = svg.cloneNode(true);
+      const xml = new XMLSerializer().serializeToString(clone);
+      const svgBlob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      const scale = parseFloat($("pngScale").value);
+
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(img.width * scale);
+        canvas.height = Math.ceil(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = $("bgColor").value;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(blob => downloadBlob(blob, "calibration-board.png"), "image/png");
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        alert("PNG 导出失败，请改用 SVG 导出。");
+      };
+
+      img.src = url;
+    }
+
+    function toggleSections() {
+      const type = $("boardType").value;
+      $("chessSection").style.display = type === "chess" ? "block" : "none";
+      $("circleSection").style.display = type === "circle" ? "block" : "none";
+      $("pointSection").style.display = (type === "nine" || type === "twelve") ? "block" : "none";
+      $("arraySection").style.display = type === "chess" || type === "circle" ? "block" : "none";
+
+      // 九点只允许一个等距参数，避免横向、纵向输入不一致。
+      const isNine = type === "nine";
+      $("spacingYRow").style.display = isNine ? "none" : "grid";
+      $("spacingLabel").textContent = isNine ? "点间距" : "横向间距";
+      $("spacingHint").textContent = isNine
+        ? "九点强制横纵等距：相邻点的水平、垂直中心距相同。"
+        : "点间距是相邻两个标定点中心之间的距离；棋盘格中对应格子边长，圆点阵列中对应相邻圆心距离。十二点可分别设置横向、纵向间距。";
+      if (isNine) $("spacingY").value = $("spacing").value;
+    }
+
+    $("boardType").addEventListener("change", () => {
+      toggleSections();
+      recommend();
+      render();
+    });
+
+    $("orientation").addEventListener("change", () => {
+      // 九点/十二点的 X、Y 间距独立，切换纵向时只调整纸张方向和预览，不交换间距。
+      if ($("boardType").value === "nine" || $("boardType").value === "twelve") {
+        render();
+      } else {
+        recommend();
+        render();
+      }
+    });
+
+    ["fovW", "fovH", "resW", "resH", "workDistance", "robotW", "robotH", "maxAngle", "paperSize", "lighting", "fillRatio", "cols", "rows", "spacing", "spacingY", "margin", "cellSize", "dotDiameter", "pointDiameter", "orientation", "circleLayout", "centerMark", "bgColor", "fgColor", "border", "circleBorder", "numberPoints", "showSafe"].forEach(id => {
+      $(id).addEventListener("input", () => {
+        if ($("boardType").value === "nine" && id === "spacing") $("spacingY").value = $("spacing").value;
+        render();
+      });
+      $(id).addEventListener("change", () => {
+        if ($("boardType").value === "nine" && id === "spacing") $("spacingY").value = $("spacing").value;
+        render();
+      });
+    });
+
+    $("autoBtn").addEventListener("click", () => {
+      recommend();
+      render();
+    });
+
+    $("applyBtn").addEventListener("click", () => {
+      recommend();
+      render();
+    });
+
+    $("generateBtn").addEventListener("click", render);
+    $("svgBtn").addEventListener("click", exportSvg);
+    $("pngBtn").addEventListener("click", exportPng);
+    $("printBtn").addEventListener("click", () => window.print());
+
+    toggleSections();
+    recommend();
+    render();
+  })();
+
+function switchPage(name){
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+ document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+ window.scrollTo({top:0,behavior:'auto'});
+ if(name==='calibration'&&typeof render==='function'){setTimeout(render,50)}
+ if(name==='signal'&&typeof render==='function'){setTimeout(render,50)}
+ if(name==='material'&&window.__materialTool){setTimeout(()=>window.__materialTool.save(),50)}
+ if(name==='wiring'&&window.__wiringTool){setTimeout(()=>window.__wiringTool.save(),50)}
+}
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>switchPage(btn.dataset.page)));
+document.querySelectorAll('[data-go]').forEach(card=>card.addEventListener('click',()=>switchPage(card.dataset.go)));
+(function(){
+  const SIGNAL_KEY='signal-table-tool-v4';
+  const MATERIAL_KEYS=['automation_material_evaluation_v2','automation_material_categories_v2','automation_material_usage_v1'];
+  const WIRING_KEYS=['industrial_wiring_records_v1'];
+  function collectLocalStorage(){
+    const data={};
+    const keys=new Set([SIGNAL_KEY,...MATERIAL_KEYS,...WIRING_KEYS]);
+    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k)keys.add(k);}}catch(e){}
+    keys.forEach(k=>{try{const raw=localStorage.getItem(k);if(raw!==null)data[k]=raw;}catch(e){}});
+    return data;
+  }
+  function exportGlobal(){
+    try{
+      if(window.__materialTool)window.__materialTool.save();
+      if(window.__wiringTool)window.__wiringTool.save();
+      const payload={
+        app:'industrial-control-toolkit',
+        version:1,
+        exportedAt:new Date().toISOString(),
+        localStorage:collectLocalStorage(),
+        material:window.__materialTool?window.__materialTool.exportData():null,
+        wiring:window.__wiringTool?window.__wiringTool.exportData():null
+      };
+      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+      const a=document.createElement('a');
+      const d=new Date();
+      const stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+      a.href=URL.createObjectURL(blob);
+      a.download=`工控工具集全部数据_${stamp}.json`;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    }catch(e){alert('导出失败：'+e.message);}
+  }
+  function importGlobal(file){
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const payload=JSON.parse(String(reader.result||''));
+        if(!payload||typeof payload!=='object')throw new Error('文件格式不正确');
+        const restoredKeys=[];
+        if(payload.localStorage&&typeof payload.localStorage==='object'){
+          Object.entries(payload.localStorage).forEach(([k,v])=>{
+            if(typeof v==='string'){localStorage.setItem(k,v);restoredKeys.push(k);}
+          });
+        }
+        if(payload.material&&window.__materialTool){
+          window.__materialTool.importData(payload.material);
+        }
+        if(payload.wiring&&window.__wiringTool){
+          window.__wiringTool.importData(payload.wiring);
+        }
+        const rawSignal=localStorage.getItem(SIGNAL_KEY);
+        if(rawSignal&&typeof window.location!=='undefined'){
+          alert('全局数据导入完成。已恢复 '+restoredKeys.length+' 项本地数据；信号表和耗材表将在刷新后完整载入。');
+          setTimeout(()=>window.location.reload(),300);
+        }else{
+          alert('全局数据导入完成。');
+        }
+      }catch(e){alert('导入失败：'+e.message);}
+    };
+    reader.readAsText(file,'UTF-8');
+  }
+  const exportBtn=document.getElementById('globalExportBtn');
+  const importBtn=document.getElementById('globalImportBtn');
+  const fileInput=document.getElementById('globalImportFile');
+  if(exportBtn)exportBtn.addEventListener('click',exportGlobal);
+  if(importBtn)importBtn.addEventListener('click',()=>fileInput.click());
+  if(fileInput)fileInput.addEventListener('change',e=>{if(e.target.files&&e.target.files[0])importGlobal(e.target.files[0]);e.target.value='';});
+  window.__industrialToolkit={exportGlobal,importGlobal};
+})();
+(function(){
+  const $p=id=>document.getElementById(id);
+  let points=[];
+  const fmt=n=>Number(n).toFixed(3);
+  function buildPoints(){
+    const cx=parseFloat($p('pointCenterX').value)||0;
+    const cy=parseFloat($p('pointCenterY').value)||0;
+    const dx=parseFloat($p('pointDx').value)||0;
+    const dy=parseFloat($p('pointDy').value)||0;
+    const z=parseFloat($p('pointZ').value)||0;
+    const rz=parseFloat($p('pointRz').value)||0;
+    const mode=$p('pointMode').value;
+    const safe={name:'SafePoint',x:parseFloat($p('safeX').value)||0,y:parseFloat($p('safeY').value)||0,z:parseFloat($p('safeZ').value)||0,rz:parseFloat($p('safeRz').value)||0,note:'安全点'};
+    const arr=[];
+    if(mode==='nine'){
+      const order=[[-1,1],[0,1],[1,1],[-1,0],[0,0],[1,0],[-1,-1],[0,-1],[1,-1]];
+      order.forEach((v,i)=>arr.push({name:'P'+String(i+1).padStart(2,'0'),x:cx+v[0]*dx,y:cy+v[1]*dy,z,rz,note:'九点标定'}));
+    }else{
+      const corners=[[-1,1],[1,1],[1,-1],[-1,-1]];
+      corners.forEach((v,i)=>arr.push({name:'P'+String(i+1).padStart(2,'0'),x:cx+v[0]*dx,y:cy+v[1]*dy,z,rz,note:'四角'}));
+      arr.push({name:'P05',x:cx,y:cy,z,rz,note:'中心点'});
+      const outer=[[0,1.5],[1.5,1],[1.5,0],[1.5,-1],[0,-1.5],[-1.5,-1],[-1.5,0],[-1.5,1]];
+      outer.forEach((v,i)=>arr.push({name:'P'+String(i+6).padStart(2,'0'),x:cx+v[0]*dx,y:cy+v[1]*dy,z,rz,note:'外围扩展'}));
+    }
+    return [safe,...arr];
+  }
+  function render(){
+    points=buildPoints();
+    $p('pointTbody').innerHTML=points.map((p,i)=>`<tr><td>${i}</td><td>${p.name}</td><td>${fmt(p.x)}</td><td>${fmt(p.y)}</td><td>${fmt(p.z)}</td><td>${fmt(p.rz)}</td><td>${p.note}</td></tr>`).join('');
+    const brand=$p('pointBrand').value;
+    let code='';
+    if(brand==='ABB'){
+      code='! 机器人点位生成（按现场坐标系核对后使用）\n';
+      code+=points.map(p=>`CONST robtarget ${p.name}:=[[${fmt(p.x)},${fmt(p.y)},${fmt(p.z)}],[1,0,0,0],[0,0,0,0],[${fmt(p.rz)},0,0]];`).join('\n');
+      code+='\nPROC CalibrationMove()\n';
+      code+=points.map(p=>`  MoveJ ${p.name},v100,z10,tool0;`).join('\n');
+      code+='\nENDPROC';
+    }else if(brand==='KUKA'){
+      code='; 机器人点位生成（按现场坐标系核对后使用）\n';
+      code+=points.map(p=>`DECL E6POS ${p.name}={X ${fmt(p.x)},Y ${fmt(p.y)},Z ${fmt(p.z)},A ${fmt(p.rz)},B 0,C 0,S 0,T 0}`).join('\n');
+      code+='\nDEF CalibrationMove()\n';
+      code+=points.map(p=>`  PTP ${p.name}`).join('\n');
+      code+='\nEND';
+    }else if(brand==='FANUC'){
+      code='! 机器人点位生成（按现场坐标系核对后使用）\n';
+      code+=points.map(p=>`P[${p.name.slice(1)}:${p.name}]  ${fmt(p.x)},${fmt(p.y)},${fmt(p.z)},${fmt(p.rz)},0,0`).join('\n');
+      code+='\n/LS\n1:  UJMP(1);\n';
+      code+=points.map((p,i)=>`${i+2}:  J ${p.name} 100% FINE`).join('\n');
+    }else{
+      code='序号,点位名称,X,Y,Z,Rz,说明\n'+points.map((p,i)=>[i,p.name,fmt(p.x),fmt(p.y),fmt(p.z),fmt(p.rz),p.note].join(',')).join('\n');
+    }
+    $p('pointCode').value=code;
+  }
+  function downloadCsv(){
+    const csv='序号,点位名称,X,Y,Z,Rz,说明\n'+points.map((p,i)=>[i,p.name,fmt(p.x),fmt(p.y),fmt(p.z),fmt(p.rz),p.note].join(',')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='机器人点位.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  $p('generatePointsBtn').addEventListener('click',render);
+  ['pointMode','pointBrand','pointCenterX','pointCenterY','pointDx','pointDy','pointZ','pointRz','safeX','safeY','safeZ','safeRz'].forEach(id=>$p(id).addEventListener('input',render));
+  $p('copyPointsBtn').addEventListener('click',()=>navigator.clipboard.writeText($p('pointCode').value).then(()=>alert('已复制程序片段')));
+  $p('exportPointsCsvBtn').addEventListener('click',downloadCsv);
+  $p('printPointsBtn').addEventListener('click',()=>window.print());
+  render();
+})();
+function parseInput(text,type){
+ text=String(text||'').trim();
+ if(!text)return null;
+ if(type==='dec')return Number(text);
+ if(type==='hex')return BigInt('0x'+text.replace(/^0x/i,'').replace(/\s+/g,''));
+ if(type==='bin')return BigInt(text.replace(/\s+/g,''));
+ if(type==='ascii'){const bytes=[...new TextEncoder().encode(text)];return bytes.reduce((a,b)=>(a<<8n)|BigInt(b),0n)}
+ if(/^0x[0-9a-f]+$/i.test(text))return BigInt(text);
+ if(/^[01]+$/.test(text))return BigInt(text,2);
+ if(/^[0-9]+$/.test(text))return BigInt(text);
+ if(/^[0-9a-fA-F\s]+$/.test(text))return BigInt('0x'+text.replace(/\s+/g,''));
+ const bytes=[...new TextEncoder().encode(text)];return bytes.reduce((a,b)=>(a<<8n)|BigInt(b),0n);
+}
+function bigToBytes(v,len){const out=[];for(let i=len-1;i>=0;i--)out.push(Number((v>>BigInt(i*8))&255n));return out}
+function bytesToAscii(bytes){return new TextDecoder('utf-8',{fatal:false}).decode(Uint8Array.from(bytes))}
+function hexBytes(bytes){return bytes.map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ')}
+function convertAll(){
+ const raw=document.getElementById('convInput').value;
+ const type=document.getElementById('convInputType').value;
+ let v;try{v=parseInput(raw,type)}catch(e){document.getElementById('outDec').textContent='输入格式错误';return}
+ if(v===null){['outDec','outHex','outBin','outAscii'].forEach(id=>document.getElementById(id).textContent='');return}
+ const dec=v.toString(10),hex='0x'+v.toString(16).toUpperCase(),bin=v.toString(2);
+ document.getElementById('outDec').textContent=dec;
+ document.getElementById('outHex').textContent=hex;
+ document.getElementById('outBin').textContent=bin;
+ const bytes=bigToBytes(v,Math.max(1,Math.ceil((v.toString(16).length+1)/2)));
+ document.getElementById('outAscii').textContent=bytesToAscii(bytes);
+}
+function convertBytes(){
+ const n=Number(document.getElementById('byteValue').value||0);
+ const len=Number(document.getElementById('byteLength').value);
+ const order=document.getElementById('byteOrder').value;
+ let v=BigInt(Math.trunc(n));
+ if(v<0)v=(1n<<BigInt(len*8))+v;
+ let bytes=bigToBytes(v,len);
+ if(order==='little')bytes=bytes.reverse();
+ if(order==='wordswap'){const words=[];for(let i=0;i<bytes.length;i+=2){words.push(bytes[i],bytes[i+1])}bytes=words;}
+ document.getElementById('outBytes').textContent=hexBytes(bytes);
+ const words=[];for(let i=0;i<bytes.length;i+=2)words.push('0x'+((bytes[i]<<8)|bytes[i+1]).toString(16).padStart(4,'0').toUpperCase());
+ document.getElementById('outWords').textContent=words.join(' ');
+ const signed=Number(BigInt('0x'+bytes.map(b=>b.toString(16).padStart(2,'0')).join('')));
+ document.getElementById('outSigned').textContent=signed>2**(len*8-1)-1?signed-2**(len*8):signed;
+}
+document.getElementById('convRun').addEventListener('click',convertAll);
+document.getElementById('convInput').addEventListener('input',convertAll);
+document.getElementById('convInputType').addEventListener('change',convertAll);
+document.getElementById('convSwap').addEventListener('click',()=>{const h=document.getElementById('outHex').textContent;document.getElementById('convInput').value=h;document.getElementById('convInputType').value='hex';convertAll()});
+document.getElementById('convClear').addEventListener('click',()=>{document.getElementById('convInput').value='';convertAll()});
+['byteValue','byteLength','byteOrder'].forEach(id=>document.getElementById(id).addEventListener('input',convertBytes));
+convertAll();convertBytes();
+</script>
+</body>
+</html>
